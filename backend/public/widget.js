@@ -1,376 +1,923 @@
-(function () {
+function main() {
   "use strict";
+  if (window.__SuppBotLoaded) return;
+  window.__SuppBotLoaded = true;
 
-  // Config from script tag
-  let scriptTag = document.currentScript;
-  if (!scriptTag) {
-    const scripts = document.getElementsByTagName("script");
-    for (let i = 0; i < scripts.length; i++) {
-      if (scripts[i].src && scripts[i].src.includes("/widget.js")) {
+  var VERSION = "2.0.0";
+  var ICONS = {
+    chat: "M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216l12.47-37.4a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216ZM104,128a12,12,0,1,1-12-12A12,12,0,0,1,104,128Zm36,0a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm36,0a12,12,0,1,1-12-12A12,12,0,0,1,176,128Z",
+    close: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+    send: "M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z",
+    book: "M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V192a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,184H32V64H96a24,24,0,0,1,24,24V193.94A39.81,39.81,0,0,0,96,184Zm128,0H160a39.81,39.81,0,0,0-24,9.94V88a24,24,0,0,1,24-24h64Z",
+    copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
+    check: "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
+    up: "M234,80.12A24,24,0,0,0,216,72H160V56a40,40,0,0,0-40-40,8,8,0,0,0-7.16,4.42L75.06,96H32a16,16,0,0,0-16,16v88a16,16,0,0,0,16,16H204a24,24,0,0,0,23.82-21l12-96A24,24,0,0,0,234,80.12ZM32,112H72v88H32Zm191.94-15-12,96A8,8,0,0,1,204,200H88V105.89l36.71-73.43A24,24,0,0,1,144,56V80a8,8,0,0,0,8,8h64a8,8,0,0,1,7.94,9Z",
+    down: "M239.82,157l-12-96A24,24,0,0,0,204,40H32A16,16,0,0,0,16,56v88a16,16,0,0,0,16,16H75.06l37.78,75.58A8,8,0,0,0,120,240a40,40,0,0,0,40-40V184h56a24,24,0,0,0,23.82-27ZM72,144H32V56H72Zm150,21.29a7.88,7.88,0,0,1-6,2.71H152a8,8,0,0,0-8,8v24a24,24,0,0,1-19.29,23.54L88,150.11V56H204a8,8,0,0,1,7.94,7l12,96A7.87,7.87,0,0,1,222,165.29Z",
+  };
+
+  function svgIcon(name, size, cls) {
+    return (
+      '<svg' + (cls ? ' class="' + cls + '"' : "") +
+      ' width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' +
+      '<path d="' + ICONS[name] + '"/></svg>'
+    );
+  }
+
+  var scriptTag = document.currentScript;
+  if (!scriptTag || !scriptTag.src || scriptTag.src.indexOf("/widget.js") === -1) {
+    var scripts = document.getElementsByTagName("script");
+    for (var i = 0; i < scripts.length; i++) {
+      if (scripts[i].src && scripts[i].src.indexOf("/widget.js") !== -1) {
         scriptTag = scripts[i];
         break;
       }
     }
   }
+  function attr(name) { return scriptTag ? scriptTag.getAttribute(name) : null; }
 
-  let scriptOrigin = "";
-  if (scriptTag && scriptTag.src) {
-    try { scriptOrigin = new URL(scriptTag.src).origin; } catch (e) { }
-  }
+  var scriptOrigin = "";
+  try { scriptOrigin = scriptTag && scriptTag.src ? new URL(scriptTag.src).origin : ""; } catch (e) { scriptOrigin = ""; }
 
-  let apiUrl = scriptTag?.getAttribute("data-api-url") || scriptOrigin || "http://localhost:3001";
-  if (scriptOrigin && !scriptOrigin.includes("localhost") && apiUrl.includes("localhost")) {
-    apiUrl = scriptOrigin;
-  }
+  var apiUrl = (attr("data-api-url") || scriptOrigin || "http://localhost:3001").replace(/\/$/, "");
+  var token = attr("data-widget-token") || "";
+  var nonce = attr("data-csp-nonce") || "";
 
-  const positionAttr = scriptTag?.getAttribute("data-position") || "bottom-right";
-  const offsetX = scriptTag?.getAttribute("data-offset-x") || "24px";
-  const offsetY = scriptTag?.getAttribute("data-offset-y") || "24px";
-  const isTop = positionAttr.includes("top");
-  const isLeft = positionAttr.includes("left");
-
-  const CONFIG = {
-    apiUrl,
-    widgetToken: scriptTag?.getAttribute("data-widget-token") || "",
-    title: scriptTag?.getAttribute("data-title") || "Support Chat",
-    welcome: scriptTag?.getAttribute("data-welcome") || "Hi! How can I help you today?",
-    options: scriptTag?.getAttribute("data-options") || "Getting Started,Common Issues,Billing,Contact Support",
-    primaryColor: scriptTag?.getAttribute("data-primary-color") || "",
-    secondaryColor: scriptTag?.getAttribute("data-secondary-color") || "",
-    logo: scriptTag?.getAttribute("data-logo") || `${apiUrl}/supp-black-no-bg.png`,
+  var attrs = {
+    title: attr("data-title"),
+    welcome: attr("data-welcome"),
+    options: attr("data-options"),
+    primaryColor: attr("data-primary-color"),
+    secondaryColor: attr("data-secondary-color"),
+    logo: attr("data-logo"),
+    position: attr("data-position"),
+    offsetX: attr("data-offset-x"),
+    offsetY: attr("data-offset-y"),
+    language: attr("data-language"),
+    pageContext: attr("data-page-context") === "true",
+    theme: attr("data-theme"),
   };
 
-  // Prevent double-init
-  if (window.__SupportChatLoaded) return;
-  window.__SupportChatLoaded = true;
+  var config = {
+    siteId: "",
+    title: "Support Chat",
+    welcome: "Hi! How can I help you today?",
+    options: [],
+    primaryColor: "#2563eb",
+    secondaryColor: "#f3f4f6",
+    logo: apiUrl + "/suppbot-logo.webp",
+    position: "bottom-right",
+    offsetX: "24px",
+    offsetY: "24px",
+    language: attrs.language || (navigator.language || "en").slice(0, 5),
+    pageContext: attrs.pageContext,
+    theme: attrs.theme || "",
+    aiNotice: "Answers are generated by AI and chats are stored to improve them.",
+    contactConsentRequired: true,
+    maxMessageChars: 1000,
+    handoffEnabled: true,
+    loaded: false,
+  };
 
-  // State 
-  let isOpen = false;
-  let isLoading = false;
-  let history = [];
-  let hasShownWelcome = false;
-  let lastActivityTime = Date.now();
+  var state = {
+    open: false, built: false, loading: false, history: [], conversationId: null,
+    missCount: 0, handoffSuggested: false, lastQuestion: "", lastQuestionId: null, totalQuestions: 0,
+  };
 
-  // Load stylesheet 
-  const styleLink = document.createElement("link");
+  // Shadow DOM shell
+  var host = document.createElement("div");
+  host.id = "suppbot-root";
+  host.setAttribute("data-suppbot-version", VERSION);
+  host.style.setProperty("background", "transparent", "important");
+  if (attrs.theme) host.setAttribute("data-sb-theme", attrs.theme);
+  if ((document.documentElement.getAttribute("dir") || "").toLowerCase() === "rtl") host.setAttribute("dir", "rtl");
+  document.body.appendChild(host);
+
+  var shadow = host.attachShadow({ mode: "open" });
+  var critical = document.createElement("style");
+  critical.textContent =
+    ":host{all:initial;position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:transparent!important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}" +
+    ":host *{box-sizing:border-box}#sc-bubble{position:absolute;width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;background:var(--sb-primary,#2563eb);color:var(--sb-on-primary,#fff);box-shadow:0 10px 28px rgba(15,23,42,.22)}" +
+    "#sc-bubble svg{width:24px;height:24px;display:block}#sc-bubble .sb-ico-close{display:none}#sc-bubble.open .sb-ico-chat{display:none}#sc-bubble.open .sb-ico-close{display:block}#sc-window{position:absolute;display:flex;opacity:0;pointer-events:none}#sc-window.open{opacity:1;pointer-events:auto}";
+  if (nonce) critical.setAttribute("nonce", nonce);
+  shadow.appendChild(critical);
+
+  var styleLink = document.createElement("link");
   styleLink.rel = "stylesheet";
-  styleLink.href = `${CONFIG.apiUrl}/widget.css?v=${Date.now()}`;
+  styleLink.href = (attr("data-css-url") || apiUrl + "/widget.css") + "?v=" + VERSION;
+  if (nonce) styleLink.setAttribute("nonce", nonce);
+  shadow.appendChild(styleLink);
 
-  const preStyle = document.createElement("style");
-  preStyle.innerHTML = `#sc-root { display: none !important; }`;
-  document.head.appendChild(preStyle);
-  styleLink.onload = () => preStyle.remove();
-  document.head.appendChild(styleLink);
+  var launcher = document.createElement("button");
+  launcher.id = "sc-bubble";
+  launcher.type = "button";
+  launcher.setAttribute("aria-label", "Open support chat");
+  launcher.setAttribute("aria-expanded", "false");
+  launcher.innerHTML = svgIcon("chat", 24, "sb-ico-chat") + svgIcon("close", 24, "sb-ico-close");
+  shadow.appendChild(launcher);
+  launcher.addEventListener("click", toggleChat);
 
-  // Build DOM 
-  const root = document.createElement("div");
-  root.id = "sc-root";
-
-  if (isTop) {
-    root.style.setProperty("--sc-top", offsetY);
-    root.style.setProperty("--sc-window-top", `calc(${offsetY} + 58px)`);
-  } else {
-    root.style.setProperty("--sc-bottom", offsetY);
-    root.style.setProperty("--sc-window-bottom", `calc(${offsetY} + 58px)`);
+  function positionHost() {
+    var pos = String(config.position || "bottom-right");
+    var top = pos.indexOf("top") !== -1;
+    var left = pos.indexOf("left") !== -1;
+    var ox = config.offsetX || "24px";
+    var oy = config.offsetY || "24px";
+    host.style.setProperty("--sb-offset-x", ox);
+    host.style.setProperty("--sb-offset-y", oy);
+    host.style.setProperty("--sb-top", top ? oy : "auto");
+    host.style.setProperty("--sb-bottom", top ? "auto" : oy);
+    host.style.setProperty("--sb-left", left ? ox : "auto");
+    host.style.setProperty("--sb-right", left ? "auto" : ox);
+    host.style.setProperty("--sb-window-top", top ? oy : "auto");
+    host.style.setProperty("--sb-window-bottom", top ? "auto" : oy);
+    host.style.setProperty("--sb-clip-closed", top ? "inset(0% 0 34% 0 round 196px)" : "inset(34% 0 0 0 round 196px)");
+    host.style.setProperty("--sb-transform-origin", (top ? "top" : "bottom") + " " + (left ? "left" : "right"));
   }
-  if (isLeft) {
-    root.style.setProperty("--sc-left", offsetX);
-  } else {
-    root.style.setProperty("--sc-right", offsetX);
+  positionHost();
+
+  function splitOptions(value) {
+    if (Array.isArray(value)) return value;
+    return String(value || "").split(",").map(function (o) { return o.trim(); }).filter(Boolean);
   }
-  root.style.setProperty("--sc-translate-y", isTop ? "-10px" : "10px");
 
-  if (CONFIG.primaryColor) root.style.setProperty("--sc-primary-color", CONFIG.primaryColor);
-  if (CONFIG.secondaryColor) root.style.setProperty("--sc-secondary-color", CONFIG.secondaryColor);
+  function readableOn(color) {
+    var value = String(color || "").trim();
+    var hex = value.charAt(0) === "#" ? value.slice(1) : "";
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return "#ffffff";
+    var r = parseInt(hex.slice(0, 2), 16) / 255;
+    var g = parseInt(hex.slice(2, 4), 16) / 255;
+    var b = parseInt(hex.slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.62 ? "#111318" : "#ffffff";
+  }
 
-  root.innerHTML = `
-    <button id="sc-bubble" aria-label="Open support chat">
-      <img src="${CONFIG.logo}" alt="SuppBot" class="sc-bubble-icon" />
-    </button>
+  function fetchConfig() {
+    if (!token) return Promise.resolve();
+    return fetch(apiUrl + "/api/config", { headers: { "x-widget-token": token }, credentials: "omit" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("config HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        config.siteId = data.siteId || config.siteId;
+        var b = data.branding || {};
+        config.title = b.title || config.title;
+        config.welcome = b.welcome || config.welcome;
+        config.options = splitOptions(b.options);
+        config.primaryColor = b.primaryColor || config.primaryColor;
+        config.secondaryColor = b.secondaryColor || config.secondaryColor;
+        config.logo = b.logo || config.logo;
+        config.position = b.position || config.position;
+        config.offsetX = b.offsetX || config.offsetX;
+        config.offsetY = b.offsetY || config.offsetY;
+        config.aiNotice = data.analytics && data.analytics.notice ? data.analytics.notice : config.aiNotice;
+        config.maxMessageChars = (data.limits && data.limits.maxMessageChars) || config.maxMessageChars;
+        config.handoffEnabled = !data.handoff || data.handoff.enabled !== false;
+        config.contactConsentRequired = !data.handoff || data.handoff.contactConsentRequired !== false;
+        if (typeof b.pageContext === "boolean") config.pageContext = b.pageContext;
+        config.loaded = true;
+        applyConfig();
+        loadConversation();
+      })
+      .catch(function (error) { console.warn("SuppBot: could not load site config:", error.message); });
+  }
 
-    <div id="sc-window" role="dialog" aria-label="Support chat">
-      <div id="sc-header">
-        <div id="sc-avatar">
-          <img src="${CONFIG.logo}" alt="SuppBot" class="sc-avatar-icon" />
-        </div>
-        <div id="sc-title-container">
-          <div id="sc-title">${CONFIG.title}</div>
-          <div id="sc-status-dot" title="Online"></div>
-        </div>
-        <button id="sc-close" aria-label="Close chat">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div id="sc-messages" aria-live="polite"></div>
-      <div id="sc-footer">
-        <div id="sc-input-row">
-          <textarea id="sc-input" placeholder="Ask a question..." rows="2" maxlength="500" aria-label="Type your message"></textarea>
-          <button id="sc-send" aria-label="Send message">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
+  function applyConfig() {
+    ["title", "welcome", "primaryColor", "secondaryColor", "logo", "position", "offsetX", "offsetY", "language"].forEach(
+      function (key) { if (attrs[key]) config[key] = attrs[key]; }
+    );
+    if (attrs.options) config.options = splitOptions(attrs.options);
+    if (attrs.pageContext) config.pageContext = true;
+    if (config.logo && config.logo.charAt(0) === "/") config.logo = apiUrl + config.logo;
 
-  document.body.appendChild(root);
+    host.style.setProperty("--sb-primary", config.primaryColor);
+    host.style.setProperty("--sb-secondary", config.secondaryColor);
+    host.style.setProperty("--sb-on-primary", readableOn(config.primaryColor));
+    host.setAttribute("lang", config.language || "en");
+    positionHost();
 
-  // References 
-  const bubble = document.getElementById("sc-bubble");
-  const chatWindow = document.getElementById("sc-window");
-  const messagesEl = document.getElementById("sc-messages");
-  const input = document.getElementById("sc-input");
-  const sendBtn = document.getElementById("sc-send");
-  const closeBtn = document.getElementById("sc-close");
+    if (state.built) {
+      var altText = (config.title || "Support") + " logo";
+      var titleEl = shadow.getElementById("sc-title");
+      if (titleEl) titleEl.textContent = config.title;
+      var avatar = shadow.getElementById("sc-avatar-img");
+      if (avatar) { avatar.src = config.logo; avatar.alt = altText; }
+      shadow.querySelectorAll(".sc-bot-badge img").forEach(function (img) {
+        img.src = config.logo;
+        img.alt = altText;
+      });
+      var input = shadow.getElementById("sc-input");
+      if (input) input.maxLength = config.maxMessageChars;
+      renderNotice();
+      renderHandoffButton();
+    }
+  }
 
-  // Helpers 
-  function parseMarkdown(text) {
-    if (!text) return "";
-    
-    // Escape HTML first to prevent XSS
-    let html = text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-      
-    // Parse bold: **text**
-    html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    
-    // Parse italics: *text*
-    html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
-    
-    // Parse inline code: `code`
-    html = html.replace(/`(.*?)`/g, "<code>$1</code>");
-    
-    // Parse lists
-    const lines = html.split("\n");
-    let inList = false;
-    let listType = null; // 'ul' or 'ol'
-    let processedLines = [];
-    
-    lines.forEach((line) => {
-      const trimmed = line.trim();
-      const ulMatch = trimmed.match(/^[-*]\s+(.*)/);
-      const olMatch = trimmed.match(/^(\d+)\.\s+(.*)/);
-      
-      if (ulMatch) {
-        if (!inList || listType !== "ul") {
-          if (inList) processedLines.push(`</${listType}>`);
-          processedLines.push("<ul>");
-          inList = true;
-          listType = "ul";
-        }
-        processedLines.push(`<li>${ulMatch[1]}</li>`);
-      } else if (olMatch) {
-        if (!inList || listType !== "ol") {
-          if (inList) processedLines.push(`</${listType}>`);
-          processedLines.push("<ol>");
-          inList = true;
-          listType = "ol";
-        }
-        processedLines.push(`<li>${olMatch[2]}</li>`);
+  var panel, messagesEl, inputEl, sendBtn, handoffBtn, handoffEl;
+  var handoffOpen = false;
+
+  function buildPanel() {
+    if (state.built) return;
+    state.built = true;
+
+    panel = document.createElement("div");
+    panel.id = "sc-window";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", config.title || "Support chat");
+    panel.innerHTML =
+      '<div id="sc-header">' +
+      '<div id="sc-avatar"><img id="sc-avatar-img" alt="' + escapeHtml((config.title || "Support") + " logo") + '" /><span class="sc-online-dot" aria-hidden="true"></span></div>' +
+      '<div id="sc-title-wrap"><div id="sc-title"></div><div id="sc-subtitle">AI assistant · replies in seconds</div></div>' +
+      '<div class="sc-head-actions"><button id="sc-close" class="sc-icon-btn" type="button" aria-label="Close chat">' + svgIcon("close", 16) + '</button></div>' +
+      '</div>' +
+      '<div id="sc-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
+      '<div id="sc-handoff" hidden>' +
+      '<div id="sc-handoff-head"><strong>Talk to a human</strong>' +
+      '<button id="sc-handoff-close" type="button" aria-label="Close handoff form">' + svgIcon("close", 16) + '</button></div>' +
+      '<p id="sc-handoff-copy">Leave a way to reach you and the team will follow up.</p>' +
+      '<label class="sc-label">Email or contact <input id="sc-h-contact" type="email" autocomplete="email" placeholder="you@example.com" /></label>' +
+      '<label class="sc-label">Message <textarea id="sc-h-message" rows="3" placeholder="Anything else the team should know?"></textarea></label>' +
+      '<label class="sc-consent"><input id="sc-h-consent" type="checkbox" /> <span>I agree to be contacted about this request.</span></label>' +
+      '<button id="sc-h-submit" type="button">Send to the team</button>' +
+      '<div id="sc-h-status" role="status"></div>' +
+      '</div>' +
+      '<div id="sc-footer">' +
+      '<div id="sc-composer">' +
+      '<textarea id="sc-input" rows="1" aria-label="Write a message" placeholder="Write a message..."></textarea>' +
+      '<button id="sc-send" type="button" aria-label="Send message">' + svgIcon("send", 16) + '</button>' +
+      '</div>' +
+      '<div id="sc-footer-meta"><span id="sc-ai-notice"></span><button id="sc-handoff-open" type="button">Talk to a human</button></div>' +
+      '</div>';
+
+    shadow.appendChild(panel);
+    messagesEl = shadow.getElementById("sc-messages");
+    inputEl = shadow.getElementById("sc-input");
+    sendBtn = shadow.getElementById("sc-send");
+    handoffBtn = shadow.getElementById("sc-handoff-open");
+
+    shadow.getElementById("sc-title").textContent = config.title;
+    shadow.getElementById("sc-avatar-img").src = config.logo;
+    inputEl.maxLength = config.maxMessageChars;
+
+    renderNotice();
+    renderHandoffButton();
+    wireEvents();
+  }
+
+  function renderNotice() {
+    var notice = shadow.getElementById("sc-ai-notice");
+    if (notice) notice.textContent = config.aiNotice;
+  }
+
+  function renderHandoffButton() {
+    var button = shadow.getElementById("sc-handoff-open");
+    if (button) button.hidden = !config.handoffEnabled;
+  }
+
+  // Safe markdown rendering (no images, no unsafe links)
+  function decodeEntities(text) {
+    return String(text).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  }
+
+  function escapeHtml(text) {
+    return decodeEntities(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderMarkdown(text) {
+    var blocks = [];
+    var inline = [];
+
+    var withoutCode = String(text || "").replace(/```(\w*)\n([\s\S]*?)```/g, function (_m, lang, code) {
+      var index = blocks.length;
+      blocks.push(
+        '<div class="sc-code"><div class="sc-code-head"><span>' + escapeHtml(lang || "code") +
+        '</span><button type="button" class="sc-copy" data-copy-index="' + index + '">Copy</button></div>' +
+        "<pre><code>" + escapeHtml(code.replace(/\n$/, "")) + "</code></pre></div>"
+      );
+      return "@@SB_CODE_" + index + "@@";
+    });
+
+    var escaped = escapeHtml(withoutCode).replace(/`([^`]+)`/g, function (_m, code) {
+      var index = inline.length;
+      inline.push("<code>" + escapeHtml(code) + "</code>");
+      return "@@SB_INLINE_" + index + "@@";
+    });
+
+    escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, function (_m, label, url) {
+      var clean = url.replace(/&amp;/g, "&");
+      if (!/^(https?:\/\/|mailto:)/i.test(clean)) return label;
+      return '<a href="' + escapeHtml(clean) + '" target="_blank" rel="noopener noreferrer nofollow">' + label + "</a>";
+    });
+
+    escaped = escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+
+    var output = [];
+    var list = null;
+    function closeList() {
+      if (list) { output.push("</" + list + ">"); list = null; }
+    }
+
+    escaped.split("\n").forEach(function (line) {
+      var trimmed = line.trim();
+      var ul = trimmed.match(/^[-*]\s+(.*)$/);
+      var ol = trimmed.match(/^(\d+)\.\s+(.*)$/);
+      if (ul) {
+        if (list !== "ul") { closeList(); output.push("<ul>"); list = "ul"; }
+        output.push("<li>" + ul[1] + "</li>");
+      } else if (ol) {
+        if (list !== "ol") { closeList(); output.push("<ol>"); list = "ol"; }
+        output.push("<li>" + ol[2] + "</li>");
       } else {
-        if (inList) {
-          processedLines.push(`</${listType}>`);
-          inList = false;
-          listType = null;
-        }
-        processedLines.push(line);
+        closeList();
+        output.push(line);
       }
     });
-    
-    if (inList) {
-      processedLines.push(`</${listType}>`);
-    }
-    
-    html = processedLines.join("\n");
-    
-    // Convert multiple line breaks to br tags
-    html = html.replace(/\n/g, "<br>");
-    
-    // Clean up br tags next to lists
-    html = html.replace(/<br>\s*<ul>/g, "<ul>")
-               .replace(/<\/ul>\s*<br>/g, "</ul>")
-               .replace(/<br>\s*<ol>/g, "<ol>")
-               .replace(/<\/ol>\s*<br>/g, "</ol>")
-               .replace(/<\/li>\s*<br>/g, "</li>")
-               .replace(/<li>\s*<br>/g, "<li>");
-               
-    return html;
+    closeList();
+
+    return output
+      .join("\n")
+      .replace(/\n/g, "<br>")
+      .replace(/<br>\s*(<ul>|<ol>)/g, "$1")
+      .replace(/(<\/ul>|<\/ol>)\s*<br>/g, "$1")
+      .replace(/<li>\s*<br>/g, "<li>")
+      .replace(/<\/li>\s*<br>/g, "</li>")
+      .replace(/@@SB_INLINE_(\d+)@@/g, function (_m, i) { return inline[Number(i)]; })
+      .replace(/@@SB_CODE_(\d+)@@/g, function (_m, i) { return blocks[Number(i)]; });
   }
 
-  function addMessage(role, content) {
-    const el = document.createElement("div");
-    el.className = `sc-msg ${role}`;
-    if (role === "bot" || role === "error") {
-      el.innerHTML = parseMarkdown(content);
-    } else {
-      el.textContent = content;
+  function addMessage(role, text) {
+    var row = document.createElement("div");
+    row.className = "sc-row " + (role === "user" ? "user" : "bot");
+    if (role !== "user") {
+      var badge = document.createElement("div");
+      badge.className = "sc-bot-badge";
+      var badgeImg = document.createElement("img");
+      badgeImg.src = config.logo;
+      badgeImg.alt = (config.title || "Support") + " logo";
+      badge.appendChild(badgeImg);
+      row.appendChild(badge);
     }
-    messagesEl.appendChild(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    var col = document.createElement("div");
+    col.className = "sc-msg-col";
+    var el = document.createElement("div");
+    el.className = "sc-msg " + role;
+    if (role === "user") el.textContent = text;
+    else el.innerHTML = renderMarkdown(text);
+    col.appendChild(el);
+    row.appendChild(col);
+    messagesEl.appendChild(row);
+    scrollToEnd();
     return el;
   }
 
-  function showTyping() {
-    const el = document.createElement("div");
-    el.className = "sc-typing";
-    el.id = "sc-typing";
-    el.innerHTML = "<span></span><span></span><span></span>";
-    messagesEl.appendChild(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+  function scrollToEnd() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  // Streaming & messaging
+  function parseSseBlock(block) {
+    var event = "message";
+    var data = "";
+    block.split("\n").forEach(function (line) {
+      if (line.indexOf("event:") === 0) event = line.slice(6).trim();
+      else if (line.indexOf("data:") === 0) data += line.slice(5).trim();
+    });
+    if (!data) return null;
+    try { return { event: event, data: JSON.parse(data) }; } catch (e) { return { event: event, data: data }; }
   }
 
-  function hideTyping() {
-    document.getElementById("sc-typing")?.remove();
+  async function streamReply(body, handlers) {
+    var res = await fetch(apiUrl + "/chat/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-widget-token": token },
+      body: JSON.stringify(body),
+      credentials: "omit",
+    });
+    if (!res.ok) {
+      var payload = null;
+      try { payload = await res.json(); } catch (e) { payload = null; }
+      var err = new Error((payload && (payload.message || payload.error)) || "HTTP " + res.status);
+      err.status = res.status;
+      err.payload = payload;
+      throw err;
+    }
+    if (!res.body || !res.body.getReader) return fallbackReply(body, handlers);
+
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = "";
+    var finished = false;
+
+    while (!finished) {
+      var read = await reader.read();
+      if (read.done) break;
+      buffer += decoder.decode(read.value, { stream: true });
+      var boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        var block = buffer.slice(0, boundary).replace(/\r/g, "");
+        buffer = buffer.slice(boundary + 2);
+        var parsed = parseSseBlock(block);
+        if (parsed) {
+          if (parsed.event === "token" && parsed.data && parsed.data.t) handlers.onToken(parsed.data.t);
+          else if (parsed.event === "meta") handlers.onMeta(parsed.data);
+          else if (parsed.event === "done") { finished = true; handlers.onDone(parsed.data); }
+          else if (parsed.event === "error") {
+            finished = true;
+            var streamErr = new Error((parsed.data && parsed.data.message) || "Stream failed");
+            streamErr.payload = parsed.data;
+            handlers.onError(streamErr);
+          }
+        }
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
   }
 
-  function setLoading(val) {
-    isLoading = val;
-    sendBtn.disabled = val;
-    input.disabled = val;
+  async function fallbackReply(body, handlers) {
+    var res = await fetch(apiUrl + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-widget-token": token },
+      body: JSON.stringify(body),
+      credentials: "omit",
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      var err = new Error(data.message || data.error || "HTTP " + res.status);
+      err.status = res.status;
+      err.payload = data;
+      throw err;
+    }
+    handlers.onToken(data.reply);
+    handlers.onDone(data);
   }
 
-  // Send message 
-  async function sendMessage(overrideText = null, category = null) {
-    const text = (overrideText !== null ? overrideText : input.value).trim();
-    if (!text || isLoading) return;
+  function setLoading(value) {
+    state.loading = value;
+    if (sendBtn) sendBtn.disabled = value;
+    if (inputEl) inputEl.disabled = value;
+    if (panel) panel.classList.toggle("sc-busy", value);
+  }
 
-    lastActivityTime = Date.now();
+  async function sendMessage(overrideText) {
+    var text = String(overrideText !== undefined ? overrideText : inputEl.value || "").trim();
+    if (!text || state.loading) return;
+    if (text.length > config.maxMessageChars) text = text.slice(0, config.maxMessageChars);
 
-    if (overrideText === null) {
-      input.value = "";
-      input.style.height = "auto";
+    hideQuickOptions();
+    state.lastQuestion = text;
+    state.totalQuestions++;
+
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+    addMessage("user", text);
+    var historyPayload = state.history.slice(-10);
+
+    var botEl = addMessage("bot", "");
+    botEl.classList.add("sc-streaming");
+    var buffer = "";
+    var raf = null;
+    var meta = { citations: [], confidence: 0 };
+    var completed = false;
+    var startedAt = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+
+    function paint() {
+      raf = null;
+      botEl.innerHTML = renderMarkdown(buffer) + '<span class="sc-cursor" aria-hidden="true"></span>';
+      scrollToEnd();
     }
 
-    addMessage("user", text);
-    history.push({ role: "user", content: text });
     setLoading(true);
-    showTyping();
+    botEl.innerHTML = '<span class="sc-typing"><i></i><i></i><i></i></span>';
+
+    function finish() {
+      botEl.classList.remove("sc-streaming");
+      if (raf !== null) cancelAnimationFrame(raf);
+      raf = null;
+    }
+
+    function onDone(data) {
+      completed = true;
+      finish();
+      var now = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+      var elapsedMs = Math.max(1, Math.round(now - startedAt));
+      buffer = buffer || data.reply || "";
+      botEl.innerHTML = renderMarkdown(buffer);
+      var questionId = data.questionId || null;
+      var col = botEl.parentElement || botEl;
+      var citations = data.citations || meta.citations || [];
+      if (buffer) col.appendChild(renderActions(questionId, buffer, citations, elapsedMs));
+      if (questionId) state.lastQuestionId = questionId;
+      if (data.conversationId) {
+        state.conversationId = data.conversationId;
+        persistConversation();
+      }
+      state.history.push({ role: "user", content: text }, { role: "assistant", content: buffer });
+      state.history = state.history.slice(-10);
+
+      if (data.openHandoff) openHandoff(state.lastQuestion, "visitor_requested");
+      else if (data.answered === false || data.missReason) registerMiss(data.missReason || "unanswered", data.confidence);
+
+      scrollToEnd();
+      setLoading(false);
+      focusInput();
+    }
+
+    function onError(error) {
+      finish();
+      (botEl.closest(".sc-row") || botEl).remove();
+      setLoading(false);
+      if (error.status === 429 || (error.payload && error.payload.error === "budget_exceeded")) {
+        addMessage("error", (error.payload && error.payload.message) || "Too many messages. Please try again later.");
+      } else {
+        addMessage("error", "Sorry, I could not answer that. Please try again.");
+        console.error("SuppBot stream error:", error);
+      }
+      focusInput();
+    }
 
     try {
-      const res = await fetch(`${CONFIG.apiUrl}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-widget-token": CONFIG.widgetToken,
-        },
-        body: JSON.stringify({
+      await streamReply(
+        {
           message: text,
-          category,
-          history: history.slice(-10, -1),
-        }),
-      });
-
-      hideTyping();
-
-      if (res.status === 429) {
-        const data = await res.json();
-        addMessage("error", data.message || "Too many messages. Please wait.");
-        history.pop();
+          history: historyPayload,
+          conversationId: state.conversationId,
+          pageUrl: location.href,
+          pageContext: config.pageContext,
+          lang: config.language,
+        },
+        {
+          onToken: function (tokenChunk) {
+            if (buffer === "") botEl.innerHTML = "";
+            buffer += tokenChunk;
+            if (raf === null) raf = requestAnimationFrame(paint);
+          },
+          onMeta: function (data) { meta = data || meta; },
+          onDone: onDone,
+          onError: onError,
+        }
+      );
+      if (!completed) {
+        finish();
+        if (botEl.isConnected) {
+          (botEl.closest(".sc-row") || botEl).remove();
+          setLoading(false);
+          addMessage("error", "The connection closed before the answer finished. Please try again.");
+        }
+      }
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        finish();
+        (botEl.closest(".sc-row") || botEl).remove();
+        setLoading(false);
+        addMessage("error", "This chat is not authorised for this site. Check the widget token and allowed origins.");
         return;
       }
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const data = await res.json();
-      const reply = data.reply || "Sorry, I couldn't process that.";
-
-      lastActivityTime = Date.now();
-      addMessage("bot", reply);
-      history.push({ role: "assistant", content: reply });
-    } catch (err) {
-      hideTyping();
-      addMessage("error", "Connection error. Please try again.");
-      history.pop();
-      console.error("SupportChat error:", err);
-    } finally {
-      setLoading(false);
-      input.focus();
+      onError(error);
     }
   }
 
-  // Auto-resize textarea 
-  input.addEventListener("input", () => {
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 100) + "px";
-  });
-
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  });
-
-  sendBtn.addEventListener("click", () => sendMessage());
-
-  // Open / close 
-  function openChat() {
-    isOpen = true;
-    chatWindow.classList.add("open");
-    bubble.classList.add("open");
-    setTimeout(() => input.focus(), 250);
-
-    // Reset after 5 min inactivity
-    if (Date.now() - lastActivityTime > 5 * 60 * 1000) {
-      messagesEl.innerHTML = "";
-      history = [];
-      hasShownWelcome = false;
-    }
-    lastActivityTime = Date.now();
-
-    if (!hasShownWelcome) {
-      hasShownWelcome = true;
-      addMessage("bot", CONFIG.welcome);
-      setTimeout(showQuickOptions, 400);
+  function registerMiss(reason, confidence) {
+    state.missCount++;
+    if (!state.handoffSuggested && state.missCount >= 2) {
+      state.handoffSuggested = true;
+      suggestHandoff(reason, confidence);
     }
   }
 
-  function showQuickOptions() {
-    const list = CONFIG.options.split(",").map((o) => o.trim()).filter(Boolean);
-    if (list.length === 0) return;
-
-    const container = document.createElement("div");
-    container.className = "sc-options-container";
-
-    list.forEach((option) => {
-      const btn = document.createElement("button");
-      btn.className = "sc-option-btn";
-      btn.textContent = option;
-      btn.addEventListener("click", () => {
-        container.remove();
-        sendMessage(option, option);
-      });
-      container.appendChild(btn);
+  function suggestHandoff(reason, confidence) {
+    if (!config.handoffEnabled) return;
+    var el = document.createElement("div");
+    el.className = "sc-suggest";
+    el.innerHTML =
+      "<span>I could not answer that well" +
+      (typeof confidence === "number" ? " (" + Math.round(confidence * 100) + "% match)" : "") +
+      ". Want a human instead?</span>";
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Talk to a human";
+    button.addEventListener("click", function () {
+      el.remove();
+      openHandoff(state.lastQuestion, reason);
     });
+    el.appendChild(button);
+    messagesEl.appendChild(el);
+    scrollToEnd();
+  }
 
-    messagesEl.appendChild(container);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+  function formatDuration(ms) {
+    if (typeof ms !== "number" || !isFinite(ms) || ms <= 0) return "";
+    var sec = Math.max(0.01, ms / 1000);
+    return (sec < 10 ? sec.toFixed(2) : sec.toFixed(1)) + "s";
+  }
+
+  function renderActions(questionId, replyText, citations, elapsedMs) {
+    var wrap = document.createElement("div");
+    wrap.className = "sc-actions";
+    var metaGroup = document.createElement("div");
+    metaGroup.className = "sc-meta-left";
+
+    if (citations && citations.length) {
+      var c = citations[0];
+      var node = document.createElement("span");
+      node.className = "sc-source";
+      var shortTitle = String(c.heading || c.title || c.source || "Source").split(" > ").pop();
+      node.innerHTML = svgIcon("book", 12) + "<span>" + escapeHtml(shortTitle) + "</span>";
+      metaGroup.appendChild(node);
+    }
+
+    var dur = formatDuration(elapsedMs);
+    if (dur) {
+      if (metaGroup.childNodes.length) {
+        var dot = document.createElement("span");
+        dot.className = "sc-meta-dot";
+        dot.setAttribute("aria-hidden", "true");
+        dot.textContent = "·";
+        metaGroup.appendChild(dot);
+      }
+      var latencyEl = document.createElement("span");
+      latencyEl.className = "sc-latency";
+      latencyEl.textContent = dur;
+      latencyEl.title = "Responded in " + dur;
+      metaGroup.appendChild(latencyEl);
+    }
+    if (metaGroup.childNodes.length) wrap.appendChild(metaGroup);
+
+    var btnGroup = document.createElement("div");
+    btnGroup.className = "sc-meta-right";
+
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.title = "Copy reply";
+    copyBtn.setAttribute("aria-label", "Copy reply");
+    var copySvg = svgIcon("copy", 13);
+    var checkSvg = svgIcon("check", 13);
+    copyBtn.innerHTML = copySvg;
+    copyBtn.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(replyText).then(function () {
+          copyBtn.innerHTML = checkSvg;
+          setTimeout(function () { copyBtn.innerHTML = copySvg; }, 1400);
+        });
+      }
+    });
+    btnGroup.appendChild(copyBtn);
+
+    if (questionId) {
+      var up = document.createElement("button");
+      up.type = "button";
+      up.title = "Helpful";
+      up.setAttribute("aria-label", "Helpful");
+      up.innerHTML = svgIcon("up", 13);
+
+      var down = document.createElement("button");
+      down.type = "button";
+      down.title = "Not helpful";
+      down.setAttribute("aria-label", "Not helpful");
+      down.innerHTML = svgIcon("down", 13);
+
+      function sendFeedback(value, button) {
+        [up, down].forEach(function (item) { item.disabled = true; });
+        button.classList.add("sc-selected");
+        fetch(apiUrl + "/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-widget-token": token },
+          body: JSON.stringify({ questionId: questionId, value: value }),
+          credentials: "omit",
+        }).catch(function () {});
+        if (value < 0) {
+          registerMiss("thumbs_down", undefined);
+          if (!state.handoffSuggested) {
+            state.handoffSuggested = true;
+            suggestHandoff("thumbs_down", undefined);
+          }
+        }
+      }
+      up.addEventListener("click", function () { sendFeedback(1, up); });
+      down.addEventListener("click", function () { sendFeedback(-1, down); });
+      btnGroup.appendChild(up);
+      btnGroup.appendChild(down);
+    }
+
+    wrap.appendChild(btnGroup);
+    return wrap;
+  }
+
+  // Handoff form
+  function openHandoff(question) {
+    if (!config.handoffEnabled) return;
+    buildPanel();
+    handoffEl = shadow.getElementById("sc-handoff");
+    handoffEl.hidden = false;
+    handoffOpen = true;
+    panel.classList.add("sc-handoff-open");
+    shadow.getElementById("sc-h-message").value = question ? "Question: " + question : "";
+    shadow.getElementById("sc-h-contact").focus();
+  }
+
+  function closeHandoff() {
+    if (!handoffEl) return;
+    handoffEl.hidden = true;
+    handoffOpen = false;
+    if (panel) panel.classList.remove("sc-handoff-open");
+    focusInput();
+  }
+
+  async function submitHandoff() {
+    var contact = shadow.getElementById("sc-h-contact").value.trim();
+    var message = shadow.getElementById("sc-h-message").value.trim();
+    var consent = shadow.getElementById("sc-h-consent").checked;
+    var statusEl = shadow.getElementById("sc-h-status");
+    var submit = shadow.getElementById("sc-h-submit");
+
+    if (config.contactConsentRequired && !contact) {
+      statusEl.textContent = "Please add an email or contact detail.";
+      statusEl.className = "sc-status error";
+      return;
+    }
+    if (config.contactConsentRequired && !consent) {
+      statusEl.textContent = "Please tick the consent box.";
+      statusEl.className = "sc-status error";
+      return;
+    }
+
+    submit.disabled = true;
+    statusEl.textContent = "Sending...";
+    statusEl.className = "sc-status";
+
+    try {
+      var res = await fetch(apiUrl + "/handoff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-widget-token": token },
+        body: JSON.stringify({
+          conversationId: state.conversationId,
+          questionId: state.lastQuestionId,
+          message: message || state.lastQuestion,
+          contact: contact,
+          consent: consent,
+          reason: "visitor_requested",
+        }),
+        credentials: "omit",
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Request failed");
+
+      statusEl.textContent = "Sent. The team will follow up.";
+      statusEl.className = "sc-status success";
+      closeHandoff();
+      addMessage(
+        "bot",
+        data.delivered
+          ? "Thanks - I've passed your question and this conversation to the team."
+          : "Thanks - I've saved your question and this conversation for the team to review."
+      );
+    } catch (error) {
+      statusEl.textContent = error.message;
+      statusEl.className = "sc-status error";
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  function storageKey() { return "suppbot:conversation:" + (config.siteId || token.slice(0, 12)); }
+  function loadConversation() {
+    try { state.conversationId = sessionStorage.getItem(storageKey()); } catch (e) { state.conversationId = null; }
+  }
+  function persistConversation() {
+    try { if (state.conversationId) sessionStorage.setItem(storageKey(), state.conversationId); } catch (e) {}
+  }
+
+  function openChat() {
+    if (state.open) return;
+    state.open = true;
+    host.classList.add("sc-open");
+    launcher.classList.add("open");
+    launcher.setAttribute("aria-expanded", "true");
+    launcher.setAttribute("aria-label", "Close support chat");
+
+    var justBuilt = !state.built;
+    if (justBuilt) {
+      buildPanel();
+      if (!config.loaded) fetchConfig();
+    }
+
+    if (!shadow.getElementById("sc-initialised")) {
+      panel.setAttribute("data-initialised", "true");
+      addMessage("bot", config.welcome);
+      showQuickOptions(config.options);
+      var marker = document.createElement("span");
+      marker.id = "sc-initialised";
+      marker.hidden = true;
+      panel.appendChild(marker);
+    }
+
+    if (justBuilt) void panel.offsetWidth;
+    if (!panel.classList.contains("open")) panel.classList.add("open");
+    setTimeout(focusInput, 120);
   }
 
   function closeChat() {
-    isOpen = false;
-    chatWindow.classList.remove("open");
-    bubble.classList.remove("open");
+    if (!state.open) return;
+    state.open = false;
+    host.classList.remove("sc-open");
+    if (panel) {
+      panel.classList.remove("open");
+      if (handoffOpen) closeHandoff();
+    }
+    launcher.classList.remove("open");
+    launcher.setAttribute("aria-expanded", "false");
+    launcher.setAttribute("aria-label", "Open support chat");
   }
 
-  bubble.addEventListener("click", () => (isOpen ? closeChat() : openChat()));
-  closeBtn.addEventListener("click", closeChat);
+  function toggleChat() { if (state.open) closeChat(); else openChat(); }
+  function focusInput() { if (state.open && inputEl && !state.loading && !handoffOpen) inputEl.focus(); }
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen) closeChat();
+  function showQuickOptions(options) {
+    if (!options || !options.length) return;
+    hideQuickOptions();
+    var wrap = document.createElement("div");
+    wrap.className = "sc-options";
+    wrap.id = "sc-options";
+    options.slice(0, 5).forEach(function (option) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option;
+      button.addEventListener("click", function () { hideQuickOptions(); sendMessage(option); });
+      wrap.appendChild(button);
+    });
+    messagesEl.appendChild(wrap);
+    scrollToEnd();
+  }
+
+  function hideQuickOptions() {
+    var existing = messagesEl && messagesEl.querySelector("#sc-options");
+    if (existing) existing.remove();
+  }
+
+  function wireEvents() {
+    shadow.getElementById("sc-close").addEventListener("click", closeChat);
+    sendBtn.addEventListener("click", function () { sendMessage(); });
+    inputEl.addEventListener("input", function () {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 112) + "px";
+    });
+    inputEl.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+    });
+    handoffBtn.addEventListener("click", function () { openHandoff(state.lastQuestion); });
+    shadow.getElementById("sc-handoff-close").addEventListener("click", closeHandoff);
+    shadow.getElementById("sc-h-submit").addEventListener("click", submitHandoff);
+
+    messagesEl.addEventListener("click", function (event) {
+      var copy = event.target.closest("[data-copy-index]");
+      if (!copy) return;
+      var index = Number(copy.getAttribute("data-copy-index"));
+      var message = copy.closest(".sc-msg");
+      var code = message ? message.querySelectorAll(".sc-code pre code")[index] : null;
+      if (!code || !navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(code.textContent).then(function () {
+        copy.textContent = "Copied";
+        setTimeout(function () { copy.textContent = "Copy"; }, 1500);
+      });
+    });
+  }
+
+  host.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      if (handoffOpen) closeHandoff();
+      else if (state.open) closeChat();
+      return;
+    }
+    if (event.key !== "Tab" || !state.open || !panel) return;
+    var focusables = panel.querySelectorAll(
+      'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    );
+    var visible = Array.prototype.filter.call(focusables, function (el) {
+      return el.offsetParent !== null || el === shadow.activeElement;
+    });
+    if (!visible.length) return;
+    var first = visible[0];
+    var last = visible[visible.length - 1];
+    if (event.shiftKey && shadow.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && shadow.activeElement === last) { event.preventDefault(); first.focus(); }
   });
 
-  // Public API 
-  window.SupportChat = {
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && state.open) closeChat();
+  });
+
+  loadConversation();
+  fetchConfig();
+  applyConfig();
+
+  window.SuppBot = {
+    version: VERSION,
     open: openChat,
     close: closeChat,
-    toggle: () => (isOpen ? closeChat() : openChat()),
+    toggle: toggleChat,
+    ask: function (question) { openChat(); setTimeout(function () { sendMessage(question); }, 200); },
+    handoff: function () { openChat(); setTimeout(function () { openHandoff(state.lastQuestion); }, 250); },
+    config: config,
   };
-})();
+  window.SupportChat = window.SuppBot;
+}
+
+if (document.body) main();
+else document.addEventListener("DOMContentLoaded", main);

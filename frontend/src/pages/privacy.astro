@@ -1,0 +1,77 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BrandLogo from "../components/BrandLogo";
+import { siteConfig } from "../config/site";
+---
+
+<BaseLayout
+  title="Privacy Policy - SuppBot"
+  description="How SuppBot handles visitor chats, automatic PII redaction, salted daily IP hashes, local storage, and data retention."
+>
+  <div class="min-h-screen bg-base-200 text-base-content">
+    <header class="border-b border-base-300 bg-base-100">
+      <div class="mx-auto flex h-12 max-w-4xl items-center justify-between px-5">
+        <a href="/" class="flex items-center gap-2 text-base-content" aria-label="SuppBot home">
+          <BrandLogo size="md" />
+          <span class="text-sm font-semibold tracking-tight" translate="no">{siteConfig.brand.name}</span>
+        </a>
+        <a href="/" class="text-xs font-medium text-base-content/70 hover:text-primary">Back to home</a>
+      </div>
+    </header>
+
+    <main id="main-content" class="mx-auto max-w-3xl px-5 py-12 sm:py-16">
+      <h1 class="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
+      <p class="mt-2 text-xs text-base-content/55">Applies to SuppBot {siteConfig.brand.version} and this demo site.</p>
+
+      <div class="mt-8 space-y-6 rounded-box border border-base-300 bg-base-100 p-6 text-sm leading-relaxed text-base-content/80 sm:p-8">
+        <section>
+          <h2 class="text-base font-semibold text-base-content">1. Self-hosted data ownership</h2>
+          <p class="mt-1.5">
+            SuppBot is open-source, self-hosted software. When you deploy SuppBot on your own server, all documentation chunks,
+            chat logs, and gap analytics remain in your local SQLite database. The author does not receive your self-hosted data.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-base font-semibold text-base-content">2. PII redaction &amp; IP privacy</h2>
+          <p class="mt-1.5">
+            Before questions or answers are stored for analytics, SuppBot automatically masks email addresses, phone numbers,
+            payment card numbers, and API keys. Visitor IP addresses are never stored in raw form; rate limiting and analytics
+            use a salted daily cryptographic hash (`IP_HASH_SALT`).
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-base font-semibold text-base-content">3. Human handoff consent</h2>
+          <p class="mt-1.5">
+            If a visitor asks to reach a human, SuppBot only collects contact information after explicit consent and delivers
+            the conversation summary only to the configured team channels (Slack or Discord).
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-base font-semibold text-base-content">4. Local storage &amp; Umami analytics</h2>
+          <p class="mt-1.5">
+            This website stores your light/dark theme preference in browser `localStorage`. When configured,
+            privacy-friendly, cookieless Umami analytics is used for aggregate page traffic without advertising trackers.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-base font-semibold text-base-content">5. Data retention</h2>
+          <p class="mt-1.5">
+            Administrators can configure automatic retention cleanup (`retentionDays`, default 90 days) or run a manual
+            retention purge from the dashboard Health &amp; cost tab.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="border-t border-base-300 bg-base-100">
+      <div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-4 text-xs text-base-content/60">
+        <a href="/terms" class="hover:text-primary">Terms of Use</a>
+        <a href="/" class="hover:text-primary">Home</a>
+      </div>
+    </footer>
+  </div>
+</BaseLayout>

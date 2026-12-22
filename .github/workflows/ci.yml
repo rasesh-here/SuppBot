@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        working-directory: .
+        run: pnpm --dir frontend install && pnpm --dir frontend build
+
+      - name: Tests (includes the offline eval gate)
+        run: pnpm test
+
+      - name: Dead code check (Knip)
+        working-directory: .
+        run: npx knip
+
+      - name: Doctor (offline)
+        run: node cli.js doctor --offline
+
+      - name: Evaluation report
+        run: node eval/run.js --check
+
+      - name: Upload evaluation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: backend/eval/results/
+          if-no-files-found: ignore

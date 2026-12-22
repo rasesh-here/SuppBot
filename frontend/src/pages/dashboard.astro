@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import DashboardApp from "../components/DashboardApp";
+
+const landingOnly = import.meta.env.PUBLIC_LANDING_ONLY === "1" || process.env.VERCEL === "1";
+---
+
+{landingOnly ? (
+  <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta http-equiv="refresh" content="0;url=/" />
+      <meta name="robots" content="noindex, nofollow" />
+      <title>SuppBot</title>
+    </head>
+    <body>
+      <script is:inline>window.location.replace("/");</script>
+    </body>
+  </html>
+) : (
+  <BaseLayout
+    title="Dashboard - SuppBot"
+    description="Inspect live chat metrics, manage documentation, track knowledge gaps, and configure human handoffs."
+    noindex={true}
+  >
+    <DashboardApp client:load />
+  </BaseLayout>
+)}

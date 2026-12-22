@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BrandLogo from "../components/BrandLogo";
+import { siteConfig } from "../config/site";
+---
+
+<BaseLayout
+  title="Page not found - SuppBot"
+  description="The page you requested could not be found. Return to SuppBot or view the embed guide."
+  noindex={true}
+>
+  <main id="main-content" class="flex min-h-screen flex-col items-center justify-center bg-base-200 px-5 py-16 text-base-content">
+    <div class="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-8 text-center shadow-xs">
+      <div class="mx-auto flex justify-center">
+        <BrandLogo size="lg" />
+      </div>
+      <h1 class="mt-1.5 text-2xl font-semibold tracking-tight">Page not found</h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-base-content/70">
+        The page you requested does not exist or may have moved.
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+        <a href="/" class="btn btn-primary btn-sm font-semibold">Back to home</a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

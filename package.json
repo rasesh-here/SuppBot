@@ -1,0 +1,13 @@
+{
+  "name": "suppbot-workspace",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "test": "pnpm --dir backend test",
+    "knip": "pnpm --dir backend knip",
+    "check": "pnpm --dir frontend build && pnpm --dir backend test && pnpm knip",
+    "build": "pnpm --dir frontend build"
+  }
+}

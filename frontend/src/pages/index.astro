@@ -1,0 +1,411 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BrandLogo from "../components/BrandLogo";
+import GithubStarsBadge from "../components/GithubStarsBadge";
+import KofiSupport from "../components/KofiSupport";
+import LandingEmbed from "../components/LandingEmbed";
+import { DashboardBento, HeroProductCanvas, UseCaseExplorer } from "../components/LandingShowcase";
+import { siteConfig } from "../config/site";
+import { themeConfig } from "../config/theme";
+import {
+  ArrowDownIcon,
+  ArrowUpRightIcon,
+  BookOpenTextIcon,
+  ChartLineUpIcon,
+  ChatCircleDotsIcon,
+  CodeIcon,
+  MoonIcon,
+  PlusIcon,
+  SunIcon,
+} from "@phosphor-icons/react";
+
+let initialStars: number | null = null;
+try {
+  const res = await fetch(`https://api.github.com/repos/${siteConfig.brand.githubRepo}`, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "SuppBot-Landing" },
+    signal: AbortSignal.timeout(2500),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    if (typeof data?.stargazers_count === "number") initialStars = data.stargazers_count;
+  }
+} catch {}
+if (initialStars === null) {
+  try {
+    const res = await fetch(`https://ungh.cc/repos/${siteConfig.brand.githubRepo}`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data?.repo?.stars === "number") initialStars = data.repo.stars;
+    }
+  } catch {}
+}
+
+const apiOrigin = siteConfig.quickstart.apiOriginExample;
+const githubUrl = `https://github.com/${siteConfig.brand.githubRepo}`;
+const isLandingOnly = import.meta.env.PUBLIC_LANDING_ONLY === "1" || process.env.VERCEL === "1";
+
+const workflowIcons = [BookOpenTextIcon, CodeIcon, ChartLineUpIcon];
+---
+
+<BaseLayout analytics={true}>
+  <div class="min-h-screen bg-base-200 text-base-content">
+    <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100">
+      <div class="mx-auto flex h-12 max-w-6xl items-center justify-between gap-3 px-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 text-base-content" aria-label="SuppBot home">
+          <BrandLogo size="md" />
+          <span class="text-sm font-semibold tracking-tight" translate="no">{siteConfig.brand.name}</span>
+        </a>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          {!isLandingOnly && (
+            <a
+              href="/dashboard"
+              class="btn btn-sm rounded-field border-base-300 bg-base-100 px-3 text-xs font-medium text-base-content hover:border-primary hover:bg-base-200"
+            >
+              Dashboard
+            </a>
+          )}
+          <GithubStarsBadge
+            client:load
+            repo={siteConfig.brand.githubRepo}
+            url={githubUrl}
+            initialStars={initialStars}
+            compact
+          />
+          <button
+            type="button"
+            id="theme-toggle"
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+            class="btn btn-sm btn-square btn-ghost border border-base-300 bg-base-100 text-base-content hover:bg-base-200"
+          >
+            <MoonIcon size={16} weight="bold" className="dark:hidden" aria-hidden="true" />
+            <SunIcon size={16} weight="bold" className="hidden dark:block" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- Opening: one clear promise, one live product preview -->
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:py-20">
+          <div class="max-w-xl">
+            <h1 class="text-[2.6rem] leading-[1.06] font-semibold tracking-[-0.035em] text-base-content sm:text-5xl ">
+              <span class="block">{siteConfig.hero.titleLine1}</span>
+              <span class="block text-primary">{siteConfig.hero.titleLine2}</span>
+            </h1>
+
+            <p class="mt-5 max-w-[48ch] text-[15px] leading-7 text-base-content/70 sm:text-base">
+              {siteConfig.hero.subheadline}
+            </p>
+
+            <div class="mt-7 flex flex-wrap items-center gap-2.5">
+              <button type="button" data-launch-widget class="btn btn-primary gap-2 font-semibold">
+                <ChatCircleDotsIcon size={17} weight="bold" aria-hidden="true" />
+                <span>{siteConfig.hero.primaryCta}</span>
+              </button>
+              <a href="#embed" class="btn btn-outline border-base-300 bg-base-100 gap-2 font-medium text-base-content hover:border-primary hover:bg-base-200">
+                <CodeIcon size={16} weight="bold" aria-hidden="true" />
+                <span>{siteConfig.hero.secondaryCta}</span>
+              </a>
+            </div>
+
+            <p class="mt-5 text-xs text-base-content/55">
+              Built by{" "}
+              <a
+                href={siteConfig.brand.creatorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-0.5 font-medium text-base-content/80 underline decoration-base-300 underline-offset-4 hover:text-primary"
+              >
+                {siteConfig.brand.creatorName}
+                <ArrowUpRightIcon size={11} weight="bold" aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+
+          <div class="min-w-0">
+            <HeroProductCanvas client:load />
+          </div>
+        </div>
+      </section>
+
+      <!-- Product facts strip -->
+      <section aria-label="Product highlights" class="border-y border-base-300 bg-base-100">
+        <dl class="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-base-300 px-5 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          {siteConfig.impactStats.map((stat) => (
+            <div class="flex flex-col gap-1 py-5 sm:px-5 sm:first:pl-0 sm:last:pr-0 lg:py-6">
+              <dt class="order-2 mt-1 text-sm font-semibold text-base-content">{stat.label}</dt>
+              <dd class="order-1 text-2xl font-semibold tracking-tight text-base-content">{stat.value}</dd>
+              <dd class="order-3 text-xs leading-relaxed text-base-content/60">{stat.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <!-- Use cases -->
+      <section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 lg:py-20">
+        <div class="mb-8 max-w-2xl">
+          <h2 class="text-2xl font-semibold tracking-tight text-base-content sm:text-3xl">
+            Built for the questions customers actually ask.
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+            From pricing and billing to setup steps, SuppBot stays grounded in the documentation you already write.
+          </p>
+        </div>
+
+        <UseCaseExplorer client:load />
+      </section>
+
+      <!-- How it works -->
+      <section id="how-it-works" class="scroll-mt-24 border-y border-base-300 bg-base-100">
+        <div class="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-20">
+          <div class="max-w-md">
+            <h2 class="text-2xl font-semibold tracking-tight text-base-content sm:text-3xl">
+              From docs to live answers in three steps.
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+              No heavy setup or week-long onboarding. Go from your existing documentation to cited answers in an afternoon.
+            </p>
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              Read the setup guide on GitHub
+              <ArrowUpRightIcon size={13} weight="bold" aria-hidden="true" />
+            </a>
+          </div>
+
+          <ol class="flex flex-col">
+            {siteConfig.workflow.map((item, index) => {
+              const StepIcon = workflowIcons[index] || BookOpenTextIcon;
+              return (
+                <li class="flex gap-4 border-b border-base-300 py-6 first:pt-0 last:border-b-0 last:pb-0">
+                  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-field border border-base-300 bg-base-200 text-primary" aria-hidden="true">
+                    <StepIcon size={19} weight="regular" />
+                  </span>
+                  <div>
+                    <h3 class="text-base font-semibold text-base-content">{item.title}</h3>
+                    <p class="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-base-content/65">{item.description}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <!-- Dashboard insights & capabilities bento -->
+      <section id="dashboard" class="scroll-mt-24 bg-base-200">
+        <div class="mx-auto max-w-6xl px-5 py-16 lg:py-20">
+          <DashboardBento client:load />
+        </div>
+      </section>
+
+      <!-- Embed + options -->
+      <section id="embed" class="scroll-mt-24 border-t border-base-300 bg-base-100">
+        <div class="mx-auto max-w-6xl px-5 py-16 lg:py-20">
+          <div class="grid gap-10 lg:grid-cols-[0.94fr_1.06fr] lg:items-start">
+            <div class="min-w-0">
+              <h2 class="text-2xl font-semibold tracking-tight text-base-content sm:text-3xl">
+                One snippet. Any stack.
+              </h2>
+              <p class="mt-3 max-w-md text-sm leading-relaxed text-base-content/70">
+                Self-host SuppBot on your server, add your docs, and paste one script tag. Your page styles stay untouched.
+              </p>
+
+              <ul class="mt-6 space-y-3 text-sm text-base-content/70">
+                <li class="flex items-start gap-2.5">
+                  <ArrowDownIcon size={16} weight="bold" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>Pick a framework tab for the exact copy-paste snippet.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <ArrowDownIcon size={16} weight="bold" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>Override title, colours, logo and placement with data attributes.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <ArrowDownIcon size={16} weight="bold" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>Delete the tag to undo everything. No lock-in.</span>
+                </li>
+              </ul>
+
+              <div class="surface mt-6 rounded-box p-5">
+                <LandingEmbed
+                  client:load
+                  apiOrigin={apiOrigin}
+                  token={siteConfig.quickstart.demoTokenExample}
+                  title={siteConfig.quickstart.demoTitleExample}
+                />
+              </div>
+            </div>
+
+            <div class="surface min-w-0 rounded-box p-5">
+              <div class="mb-3 flex items-center justify-between gap-2 border-b border-base-300 pb-3">
+                <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-base-content">
+                  <CodeIcon size={15} weight="bold" class="text-primary" aria-hidden="true" />
+                  Widget attributes
+                </span>
+                <span class="text-[11px] text-base-content/55">Optional overrides</span>
+              </div>
+              <div tabIndex={0} role="region" aria-label="Widget attributes" class="overflow-x-auto">
+                <table class="table table-xs w-full text-left">
+                  <thead>
+                    <tr class="text-[10.5px] uppercase text-base-content/55">
+                      <th class="bg-transparent">Attribute</th>
+                      <th class="bg-transparent">Default</th>
+                      <th class="bg-transparent">Purpose</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {siteConfig.scriptOptions.map(([attr, def, desc]) => (
+                      <tr>
+                        <th class="whitespace-nowrap font-mono text-[11px] font-medium text-base-content" translate="no">{attr}</th>
+                        <td class="whitespace-nowrap text-[11px] text-base-content/60">{def}</td>
+                        <td class="text-[11px] text-base-content/70">{desc}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Support the project + creator -->
+      <section class="border-y border-base-300 bg-neutral text-neutral-content">
+        <div class="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-[1fr_0.92fr] lg:items-center lg:py-16">
+          <div class="max-w-xl">
+            <h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">
+              {siteConfig.supportSection.heading}
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-neutral-content/70">
+              {siteConfig.supportSection.description}
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-2.5">
+              <GithubStarsBadge
+                client:load
+                repo={siteConfig.brand.githubRepo}
+                url={githubUrl}
+                initialStars={initialStars}
+                label="Star on GitHub"
+              />
+              <KofiSupport client:load variant="accent" label="Support on Ko-fi" />
+            </div>
+          </div>
+
+          <div class="grid gap-3">
+            <KofiSupport client:load variant="card" label="Support on Ko-fi" />
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="scroll-mt-24 bg-base-200">
+        <div class="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[0.62fr_1.38fr] lg:gap-16 lg:py-20">
+          <div class="max-w-sm">
+            <h2 class="text-2xl font-semibold tracking-tight text-base-content sm:text-3xl">
+              Questions, answered.
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+              Everything you need to know about grounding, privacy, self-hosting and getting started.
+            </p>
+          </div>
+
+          <div class="divide-y divide-base-300 border-y border-base-300">
+            {siteConfig.faqs.map((item, index) => (
+              <details class="group" open={index === 0}>
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-sm font-medium text-base-content">
+                  <span>{item.q}</span>
+                  <PlusIcon size={15} weight="bold" class="shrink-0 text-base-content/45 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                </summary>
+                <p class="pb-4 pr-8 text-sm leading-relaxed text-base-content/65">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-base-300 bg-base-100 pb-16 md:pb-0">
+      <div class="mx-auto flex max-w-6xl flex-col justify-between gap-2 px-5 py-3.5 sm:flex-row sm:items-center">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-2">
+            <BrandLogo size="xs" />
+            <span class="text-sm font-semibold text-base-content" translate="no">{siteConfig.brand.name}</span>
+            <span class="text-xs text-base-content/45">{siteConfig.brand.version}</span>
+          </span>
+          <a href="/privacy" class="text-xs text-base-content/55 hover:text-primary">Privacy</a>
+          <a href="/terms" class="text-xs text-base-content/55 hover:text-primary">Terms</a>
+        </div>
+
+        <p class="text-xs text-base-content/60">
+          Created by{" "}
+          <a
+            href={siteConfig.brand.creatorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-base-content underline decoration-base-300 underline-offset-4 hover:text-primary"
+          >
+            {siteConfig.brand.creatorName}
+          </a>
+        </p>
+      </div>
+    </footer>
+
+    <!-- Sticky mobile CTA bar (keeps right padding clear of the floating widget launcher) -->
+    <div class="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-base-300 bg-base-100/95 px-4 py-2.5 pr-24 backdrop-blur-sm md:hidden">
+      <button type="button" data-launch-widget class="btn btn-primary btn-sm flex-1 gap-1.5 font-semibold">
+        <ChatCircleDotsIcon size={15} weight="bold" aria-hidden="true" />
+        <span>Try widget</span>
+      </button>
+      <a href="#embed" class="btn btn-outline btn-sm border-base-300 bg-base-100 font-medium text-base-content">
+        Embed
+      </a>
+    </div>
+  </div>
+
+  {siteConfig.demoWidget.enabled && (
+    <script
+      is:inline
+      src={`${siteConfig.demoWidget.apiUrl}/widget.js?v=2.0.0`}
+      data-widget-token={siteConfig.demoWidget.widgetToken}
+      data-title={siteConfig.demoWidget.title}
+      data-welcome={siteConfig.demoWidget.welcome}
+    />
+  )}
+
+  <script is:inline define:vars={{ storageKey: themeConfig.storageKey }}>
+    (function () {
+      var mql = window.matchMedia("(prefers-color-scheme: dark)");
+      var toggle = document.getElementById("theme-toggle");
+
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          var currentDark = document.documentElement.classList.contains("dark");
+          var next = currentDark ? "light" : "dark";
+          var sys = mql.matches ? "dark" : "light";
+          var pref = next === sys ? null : next;
+          try {
+            if (pref) localStorage.setItem(storageKey, pref);
+            else localStorage.removeItem(storageKey);
+          } catch {}
+          if (window.__suppbotSyncTheme) window.__suppbotSyncTheme(pref);
+        });
+      }
+
+      document.querySelectorAll("[data-launch-widget]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          if (window.SuppBot && typeof window.SuppBot.open === "function") {
+            window.SuppBot.open();
+          }
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

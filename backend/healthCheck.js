@@ -1,5 +1,3 @@
-import fetch from "node-fetch";
-
 const cache = {};
 const CACHE_TTL_MS = 60_000;
 
@@ -25,11 +23,15 @@ async function checkEndpoint(url) {
 
 /**
  * Returns a status string to inject into the AI prompt.
- * Set HEALTH_CHECK_URL in .env to enable. Otherwise returns all-ok.
+ * Automatically checks `${backendUrl}/health` when BACKEND_PUBLIC_URL (or
+ * PUBLIC_SUPPBOT_API_URL) is configured. Otherwise returns all-ok.
  */
-export async function getServiceStatusText(product) {
-  const url = process.env.HEALTH_CHECK_URL;
-  if (!url) return "All services operational.";
+export async function getServiceStatusText() {
+  const baseUrl = (process.env.BACKEND_PUBLIC_URL || process.env.PUBLIC_SUPPBOT_API_URL || "")
+    .trim()
+    .replace(/\/$/, "");
+  if (!baseUrl) return "All services operational.";
+  const url = `${baseUrl}/health`;
 
   const now = Date.now();
   if (cache.data && now - cache.timestamp < CACHE_TTL_MS) {
@@ -37,10 +39,10 @@ export async function getServiceStatusText(product) {
   }
 
   const result = await checkEndpoint(url);
-  const icon = result.ok ? "✅" : "❌";
+  const icon = result.ok ? "OK" : "DOWN";
   const summary = result.ok
-    ? `All services operational. ${icon} ${result.status}`
-    : `⚠️ Service issue detected. ${icon} ${result.status}`;
+    ? `All services operational. ${icon} (${result.status})`
+    : `Service issue detected. ${icon} (${result.status})`;
 
   cache.data = summary;
   cache.timestamp = now;

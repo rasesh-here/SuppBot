@@ -1,0 +1,22 @@
+{
+  "summary": {
+    "date": "2026-12-04T06:55:57.574Z",
+    "site": "suppbot",
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b",
+    "corpusChunks": 10,
+    "threshold": 0.3,
+    "questions": 30,
+    "answerQuestions": 20,
+    "refuseQuestions": 10,
+    "hit1": 1,
+    "hit3": 1,
+    "refusalAccuracy": 0.9,
+    "answerableRetrieval": 1,
+    "live": false,
+    "liveAnswerAccuracy": null,
+    "judge": false,
+    "faithfulness": null,
+    "judged": 0
+  }
+}

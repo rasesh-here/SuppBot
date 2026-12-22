@@ -1,0 +1,37 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BrandLogo from "../components/BrandLogo";
+import { siteConfig } from "../config/site";
+---
+
+<BaseLayout
+  title="Thank you - SuppBot"
+  description="Thank you for supporting and using SuppBot."
+  noindex={true}
+>
+  <main id="main-content" class="flex min-h-screen flex-col items-center justify-center bg-base-200 px-5 py-16 text-base-content">
+    <div class="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-8 text-center shadow-xs">
+      <div class="mx-auto flex justify-center">
+        <BrandLogo size="lg" />
+      </div>
+      <h1 class="mt-4 text-2xl font-semibold tracking-tight">Thank you for your support</h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-base-content/70">
+        Your support helps fund documentation updates, bug fixes, and upcoming releases of {siteConfig.brand.name}.
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+        <a href="/" class="btn btn-primary btn-sm font-semibold">Back to home</a>
+        <a href="/#embed" class="btn btn-outline btn-sm border-base-300 bg-base-100 text-base-content">
+          Add to your site
+        </a>
+        <a
+          href={`https://github.com/${siteConfig.brand.githubRepo}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-ghost btn-sm text-base-content/70"
+        >
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

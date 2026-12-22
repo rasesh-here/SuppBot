@@ -1,15 +1,17 @@
 # SuppBot
 
+**Ready to use · AI support Chatbot**
+
 ![SuppBot Hero](./backend/public/SuppBot.webp)
 
-A lightweight, zero-dependency Plug and play AI Support ChatBot that embeds onto any website. SuppBot answers user inquiries by referencing your markdown documentation (RAG) using Groq or OpenAI.
+A lightweight, open-source AI support chatbot you can embed on any website. Answers customer questions directly from your docs.
 
 ## Features
 
-- **Zero-Dependency Widget**: A single vanilla JS script tag (under 12KB).
-- **Simple & Light RAG**: Fast keyword-based matching via TF-IDF without the need for external vector databases.
-- **Flexible Data Sources**: Reads local markdown files or syncs live documents directly from HackMD URLs.
-- **Provider Agnostic**: Built-in support for Groq and OpenAI.
+- **Zero-Dependency Widget**: Single Shadow-DOM `<script>` tag (`widget.js`) for HTML, Vite, SvelteKit, Next.js, Nuxt, Astro, and more.
+- **Flexible Docs**: Manage `.md`, `.mdx`, or `.txt` docs in the Dashboard, or sync from a Git repository.
+- **Provider Agnostic**: Groq, OpenAI, Anthropic, OpenRouter, Mistral, and Gemini with automatic fallback.
+- **Dashboard & Analytics**: Multi-site management, knowledge gap tracking, PII redaction, and human handoffs at `/dashboard`.
 
 ---
 
@@ -17,61 +19,69 @@ A lightweight, zero-dependency Plug and play AI Support ChatBot that embeds onto
 
 1. **Configure Environment Variables**:
    ```bash
-   cd backend
    cp .env.example .env
    ```
-   Add your `GROQ_API_KEY` or `OPENAI_API_KEY` to the `.env` file.
+   Add `GROQ_API_KEY` or `OPENAI_API_KEY` (and `DASHBOARD_PASSWORD` for production) to `.env` at the repository root.
 
-2. **Install and Start the Server**:
+2. **Install & Start**:
    ```bash
    pnpm install
    pnpm dev
    ```
 
-3. **Verify Installation**:
-   Open `http://localhost:3001/test.html` in your browser to try the interactive demo.
+3. **Open in Browser**:
+   - Landing & live demo: `http://localhost:4321`
+   - Dashboard: `http://localhost:4321/dashboard`
+
+For a keyless local run with the built-in fake model:
+```bash
+SUPPBOT_FAKE_AI=1 pnpm dev
+```
 
 ---
 
-## Adding Your Documentation
+## Commands & DX
 
-Create a Markdown file in `backend/docs/` named after your product/app (e.g., `cloudnote.md`):
+| Command | Description |
+|---|---|
+| `pnpm dev` | Start backend API (`:3001`) and frontend Astro + Vite HMR (`:4321`) |
+| `pnpm build` | Build static frontend into `frontend/dist/` |
+| `pnpm test` | Run backend unit, integration, adversarial, and offline eval tests |
+| `pnpm check` | Run frontend build, full backend test suite, and Knip |
+| `npx knip` | Analyze the entire monorepo for unused files, exports, and dependencies |
+| `pnpm --dir backend doctor` | Check config, database, widget keys, origins, and provider connectivity |
+| `pnpm --dir backend ingest` | Re-index configured documentation sources into SQLite FTS5 |
+| `pnpm --dir backend eval` | Run the retrieval and refusal evaluation benchmark |
+| `pnpm --dir backend report` | Print analytics or gap summary in the terminal |
 
-```markdown
-# CloudNote FAQ
+---
 
-## Pricing
-We offer a Free plan and a Pro plan ($5/month).
+## Adding Apps & Documentation
 
-## Features
-Supports real-time syncing and offline access.
-```
+Open **Dashboard -> Apps & settings -> Add app** to connect a product/site. SuppBot generates a public `pub_...` widget token and saves it to SQLite (`suppbot.db`) automatically.
 
-Alternatively, to sync live docs, paste a HackMD note URL inside the file:
-```text
-https://hackmd.io/@username/your-doc-id
-```
+- **In-app docs**: Upload or write `.md`, `.mdx`, or `.txt` docs in the onboarding modal or **Manage docs** tab.
+- **Git docs**: Point a site to a Git repository (`repo`, `branch`, `dir`) to sync `.md`, `.mdx`, and `.txt` files in the background or via webhook.
 
 ---
 
 ## Embedding the Widget
 
-Add the script tag to any HTML page:
+Paste the `<script>` tag before `</body>` on any site:
 
 ```html
 <script
-  src="http://localhost:3001/widget.js"
-  data-widget-token="pub_cloudnote_secretkey"
-  data-title="CloudNote Support"
-  data-welcome="Hi! How can I help?"
-  data-options="Getting Started,Common Issues,Billing,Contact Support"
+  src="http://localhost:3001/widget.js?v=2.0.0"
+  data-widget-token="pub_suppbot_secretkey"
+  data-title="SuppBot Support"
+  data-welcome="Hi! Ask me anything about SuppBot."
+  data-options="Getting Started,Embed Widget,In-app & Git Docs,Human Handoff"
   data-primary-color="#2563eb"
   data-secondary-color="#f3f4f6"
-  data-logo="http://localhost:3001/supp-black-no-bg.png"
+  data-logo="/suppbot-logo.webp"
   data-position="bottom-right"
   data-offset-x="24px"
   data-offset-y="24px"
-  data-api-url="http://localhost:3001"
 ></script>
 ```
 
@@ -79,22 +89,58 @@ Add the script tag to any HTML page:
 
 | Attribute | Description | Default |
 |---|---|---|
-| `data-widget-token` | API authorization token (must match `ALLOWED_WIDGET_TOKENS` in `.env`) | — |
+| `data-widget-token` | Public site token from Dashboard -> Apps & settings | - |
 | `data-title` | Header title of the chat window | `Support Chat` |
 | `data-welcome` | Welcome greeting message | `Hi! How can I help you today?` |
-| `data-options` | Comma-separated list of quick-reply buttons | `Getting Started,Common Issues,Billing,Contact Support` |
+| `data-options` | Comma-separated quick-reply buttons | `Getting Started,Common Issues,Billing,Contact Support` |
 | `data-primary-color` | Accent theme color | `#2563eb` |
 | `data-secondary-color` | Chat window background color | `#f3f4f6` |
-| `data-logo` | Custom URL for chatbot logo (loaded in bubble and header) | `/supp-black-no-bg.png` |
-| `data-position` | Widget placement (`bottom-right`, `bottom-left`, `top-right`, `top-left`) | `bottom-right` |
-| `data-offset-x` | X-axis offset from the edge of the viewport | `24px` |
-| `data-offset-y` | Y-axis offset from the edge of the viewport | `24px` |
-| `data-api-url` | Base URL of your backend server (defaults to script host origin) | — |
+| `data-logo` | Custom logo URL for header and assistant avatar | `/suppbot-logo.webp` |
+| `data-position` | Placement (`bottom-right`, `bottom-left`, `top-right`, `top-left`) | `bottom-right` |
+| `data-offset-x` | Horizontal offset from viewport edge | `24px` |
+| `data-offset-y` | Vertical offset from viewport edge | `24px` |
+| `data-theme` | Theme (`auto`, `light`, `dark`) | `auto` |
+| `data-language` | UI/answer language hint (e.g. `en`, `es`) | Browser |
+| `data-page-context` | Send current page URL to assistant | `false` |
+| `data-api-url` | Base URL of your SuppBot backend | Script origin |
 
-### Server Configuration
+---
 
-Authorize widget tokens inside your `backend/.env`:
-```env
-ALLOWED_WIDGET_TOKENS=pub_cloudnote_secretkey
+## Human Handoff
+
+Visitors can request a human handoff from the chat widget. Configure notifications in root `.env`:
+
+- **Slack**: set `SLACK_WEBHOOK_URL` or `{ type: slack, webhookUrl: ... }`.
+- **Discord**: set `DISCORD_WEBHOOK_URL` or `{ type: discord, webhookUrl: ... }`.
+
+---
+
+## Deployment
+
+### Self-hosted (Node or Docker)
+
+```bash
+pnpm --dir frontend build
+pnpm --dir backend start
 ```
-*(Ensure the token format matches `prefix_[productName]_key` where `[productName]` corresponds to the filename in `backend/docs/`).*
+
+Or with Docker Compose (mounts `backend/docs` and persistent `suppbot-data` for `suppbot.db`):
+
+```bash
+docker compose up -d --build
+```
+
+- Set `NODE_ENV=production`, `PUBLIC_URL`, `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, `IP_HASH_SALT`, and at least one AI provider key in root `.env`.
+- Disable proxy buffering on `/chat/stream` for SSE (Express already sets `X-Accel-Buffering: no`).
+- `GET /health` checks SQLite and startup model status; `GET /metrics` exposes authenticated Prometheus metrics.
+
+### Landing-only Showcase (Vercel)
+
+Deploy `frontend/` as a static site. Vercel sets `VERCEL=1` automatically (or set `PUBLIC_LANDING_ONLY=1`), which hides `/login` and `/dashboard` and redirects them to `/`. Optionally set `PUBLIC_SITE_URL`, `PUBLIC_SUPPBOT_API_URL`, `PUBLIC_SUPPBOT_WIDGET_TOKEN`, `PUBLIC_KOFI_URL`, and `PUBLIC_UMAMI_WEBSITE_ID`.
+
+---
+
+## More Docs
+
+- [AGENTS.md](./AGENTS.md): Architecture map, theme rules, and engineering constraints.
+- [CONTRIBUTING.md](./CONTRIBUTING.md): Development setup and PR checklist.

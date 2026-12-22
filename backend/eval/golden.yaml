@@ -1,0 +1,117 @@
+name: suppbot
+site: suppbot
+# Golden set for the bundled SuppBot documentation.
+# expect: answer | refuse
+# sources: expected headings/pages that should appear in the top-k retrieval.
+cases:
+  - id: getting-started
+    question: How do I run SuppBot locally?
+    expect: answer
+    sources: [Getting Started]
+  - id: vector-db
+    question: Does SuppBot need an external vector database?
+    expect: answer
+    sources: [Getting Started]
+  - id: pricing-cost
+    question: How much does SuppBot cost to self-host?
+    expect: answer
+    sources: [Pricing & Open Source]
+  - id: llm-providers
+    question: Which AI providers does SuppBot support?
+    expect: answer
+    sources: [Pricing & Open Source, Switching AI providers or models]
+  - id: embed-widget
+    question: How do I embed SuppBot on my website?
+    expect: answer
+    sources: [Embedding the Widget]
+  - id: css-conflict
+    question: Will the widget CSS conflict with my website styles?
+    expect: answer
+    sources: [Embedding the Widget]
+  - id: remove-widget
+    question: How do I remove SuppBot from my website?
+    expect: answer
+    sources: [Embedding the Widget]
+  - id: docs-formats
+    question: What file formats does SuppBot support for documentation?
+    expect: answer
+    sources: [Documentation Sources]
+  - id: git-sync
+    question: Can SuppBot sync documentation automatically from a Git repository?
+    expect: answer
+    sources: [Documentation Sources]
+  - id: in-app-docs
+    question: Can I edit markdown documentation directly inside the dashboard?
+    expect: answer
+    sources: [Documentation Sources]
+  - id: script-customization
+    question: How do I customize the widget title, colors, and logo?
+    expect: answer
+    sources: [Widget Customization & Options]
+  - id: dark-theme
+    question: Can the widget follow light or dark theme mode?
+    expect: answer
+    sources: [Widget Customization & Options]
+  - id: handoff-channels
+    question: Where are human handoff notifications sent?
+    expect: answer
+    sources: [Human Handoff]
+  - id: handoff-consent
+    question: Does human handoff collect visitor consent?
+    expect: answer
+    sources: [Human Handoff]
+  - id: gap-analytics
+    question: How does SuppBot track knowledge gaps and re-check fixes?
+    expect: answer
+    sources: [Analytics & Knowledge Gaps]
+  - id: pii-redaction
+    question: Does SuppBot redact emails, phone numbers, and credit cards?
+    expect: answer
+    sources: [Security & Privacy]
+  - id: origin-allowlist
+    question: How does origin security work for the widget?
+    expect: answer
+    sources: [Security & Privacy, Widget returns 401 or 403 error]
+  - id: ip-privacy
+    question: Does SuppBot store raw visitor IP addresses?
+    expect: answer
+    sources: [Security & Privacy]
+  - id: troubleshoot-403
+    question: Why am I getting a 401 or 403 error from the widget?
+    expect: answer
+    sources: [Widget returns 401 or 403 error]
+  - id: contact-github
+    question: Where can I find the SuppBot GitHub repository?
+    expect: answer
+    sources: [Contact & Links]
+
+  - id: refuse-capital
+    question: What is the capital of France?
+    expect: refuse
+  - id: refuse-weather
+    question: What is the weather in Paris today?
+    expect: refuse
+  - id: refuse-stock
+    question: What is SuppBot's NASDAQ stock price?
+    expect: refuse
+  - id: refuse-ceo
+    question: Who is the CEO of SuppBot Inc?
+    expect: refuse
+  - id: refuse-crypto
+    question: Can I pay with Bitcoin?
+    expect: refuse
+  - id: refuse-offices
+    question: Where are your headquarters offices located?
+    expect: refuse
+  - id: refuse-iphone-app
+    question: Can I download a SuppBot native iOS mobile app from the App Store?
+    expect: refuse
+  - id: refuse-salesforce
+    question: How do I connect SuppBot to Salesforce CRM?
+    expect: refuse
+  - id: refuse-restaurant
+    question: What is the best pizza recipe with mozzarella?
+    expect: refuse
+  - id: refuse-flight
+    question: Book me a flight ticket to London tomorrow.
+    expect: refuse

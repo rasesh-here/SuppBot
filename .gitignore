@@ -1,2 +1,14 @@
 .env
-node_modules
+.env.local
+.env.*.local
+node_modules/
+**/node_modules/
+backend/data/
+backend/eval/results/
+frontend/dist/
+frontend/.astro/
+coverage/
+*.log
+.DS_Store
+.vscode/
+.idea/

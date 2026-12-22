@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "backend": {
+      "project": [
+        "**/*.js",
+        "!public/**"
+      ]
+    },
+    "frontend": {
+      "entry": [
+        "src/pages/**/*.astro"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx,astro,css}"
+      ]
+    }
+  }
+}

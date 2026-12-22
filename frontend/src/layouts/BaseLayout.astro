@@ -1,0 +1,142 @@
+---
+import "../styles/global.css";
+import DevAgentation from "../components/DevAgentation";
+import { siteConfig } from "../config/site";
+import { themeConfig } from "../config/theme";
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  analytics?: boolean;
+}
+
+const {
+  title = siteConfig.seo.title,
+  description = siteConfig.seo.description,
+  noindex = false,
+  analytics = false,
+} = Astro.props;
+
+const baseSiteUrl = /^https?:\/\//i.test(siteConfig.seo.siteUrl || "")
+  ? siteConfig.seo.siteUrl
+  : "https://suppbot.example.com";
+const canonicalUrl = new URL(Astro.url.pathname || "/", baseSiteUrl).toString();
+const ogImageUrl = new URL(siteConfig.seo.ogImage || "/SuppBot.webp", baseSiteUrl).toString();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: siteConfig.brand.name,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Linux, macOS, Windows, Docker",
+  softwareVersion: siteConfig.brand.version,
+  description,
+  url: siteConfig.seo.siteUrl,
+  author: {
+    "@type": "Person",
+    name: siteConfig.brand.creatorName,
+    url: siteConfig.brand.creatorUrl,
+  },
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+};
+---
+
+<!doctype html>
+<html lang="en" data-theme={themeConfig.lightTheme}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content={themeConfig.themeColorLight} />
+    <script
+      is:inline
+      define:vars={{
+        lightTheme: themeConfig.lightTheme,
+        darkTheme: themeConfig.darkTheme,
+        storageKey: themeConfig.storageKey,
+        themeColorLight: themeConfig.themeColorLight,
+        themeColorDark: themeConfig.themeColorDark,
+      }}
+    >
+      (function () {
+        function syncTheme(pref) {
+          var isDark = pref === "dark" || (!pref && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var root = document.documentElement;
+          root.setAttribute("data-theme", isDark ? darkTheme : lightTheme);
+          root.classList.toggle("dark", isDark);
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute("content", isDark ? themeColorDark : themeColorLight);
+          var host = document.getElementById("suppbot-root");
+          if (host) {
+            if (pref === "light" || pref === "dark") host.setAttribute("data-sb-theme", pref);
+            else host.removeAttribute("data-sb-theme");
+          }
+        }
+        try {
+          syncTheme(localStorage.getItem(storageKey));
+        } catch {
+          syncTheme(null);
+        }
+        window.__suppbotSyncTheme = syncTheme;
+        window.addEventListener("DOMContentLoaded", function () {
+          try {
+            syncTheme(localStorage.getItem(storageKey));
+          } catch {}
+        });
+        window.addEventListener("storage", function (e) {
+          if (e.key === storageKey) syncTheme(e.newValue);
+        });
+      })();
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={siteConfig.seo.keywords.join(", ")} />
+    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <link rel="icon" type="image/png" href={siteConfig.brand.icons.png96} sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href={siteConfig.brand.icons.svg} />
+    <link rel="shortcut icon" href={siteConfig.brand.icons.ico} />
+    <link rel="apple-touch-icon" sizes="180x180" href={siteConfig.brand.icons.appleTouch} />
+    <meta name="apple-mobile-web-app-title" content={siteConfig.brand.icons.appTitle} />
+    <link rel="manifest" href={siteConfig.brand.icons.manifest} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {analytics && !noindex && siteConfig.analytics.umamiWebsiteId && (
+      <script
+        is:inline
+        defer
+        src={siteConfig.analytics.umamiScriptUrl}
+        data-website-id={siteConfig.analytics.umamiWebsiteId}
+      />
+    )}
+  </head>
+  <body class="min-h-screen bg-base-200 text-base-content antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-field focus:bg-primary focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-content focus:shadow-md"
+    >
+      Skip to content
+    </a>
+    <slot />
+    {import.meta.env.DEV && <DevAgentation client:only="react" />}
+  </body>
+</html>

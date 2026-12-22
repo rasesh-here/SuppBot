@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@custom-variant dark (&:where([data-theme="suppbot-dark"], [data-theme="suppbot-dark"] *, .dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  summary,
+  select,
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  [id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-primary) 26%, transparent);
+    color: inherit;
+  }
+
+  .bg-secondary::selection,
+  .bg-secondary ::selection,
+  .bg-neutral::selection,
+  .bg-neutral ::selection,
+  pre::selection,
+  pre ::selection {
+    background: color-mix(in oklch, var(--color-primary) 52%, transparent);
+    color: var(--color-neutral-content);
+  }
+
+  .bg-primary::selection,
+  .bg-primary ::selection,
+  .btn-primary::selection,
+  .btn-primary ::selection {
+    background: color-mix(in oklch, var(--color-primary-content) 28%, transparent);
+    color: var(--color-primary-content);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Native dialog scroll containment and backdrop */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: color-mix(in oklch, var(--color-neutral) 55%, transparent);
+    backdrop-filter: blur(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Subtle surface used for preview frames and code blocks. */
+  .surface {
+    background-color: var(--color-base-100);
+    border: 1px solid var(--color-base-300);
+  }
+
+  .link-quiet {
+    color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
+    transition: color 150ms ease;
+  }
+
+  .link-quiet:hover {
+    color: var(--color-base-content);
+  }
+
+  /* daisyUI controls inherit outline-color: currentColor in a few states.
+     Keep one consistent focus ring across the whole product. */
+  .input:focus-visible,
+  .select:focus-visible,
+  .textarea:focus-visible,
+  .file-input:focus-visible {
+    outline: 2px solid var(--color-primary) !important;
+    outline-offset: 0;
+    border-color: var(--color-primary);
+  }
+
+  .btn:focus-visible,
+  .toggle:focus-visible,
+  .checkbox:focus-visible,
+  .radio:focus-visible {
+    outline: 2px solid var(--color-primary) !important;
+    outline-offset: 2px;
+  }
+}
+
+.sb-agentation {
+  left: 1.25rem !important;
+  right: auto !important;
+  bottom: 1.25rem !important;
+}

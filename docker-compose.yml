@@ -1,0 +1,21 @@
+services:
+  suppbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      ANALYTICS_DB_PATH: /app/backend/data/suppbot.db
+      # Set this to the public origin so handoff transcript links work.
+      BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-http://localhost:3001}
+    volumes:
+      - ./backend/docs:/app/backend/docs:ro
+      - suppbot-data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  suppbot-data:

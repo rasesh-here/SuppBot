@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+backend/data
+backend/eval/results
+.env
+.env.local
+.env.*.local
+.git
+.github
+*.log
+.DS_Store
+.vscode
+.idea
+coverage
