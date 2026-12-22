@@ -61,7 +61,7 @@ const DEFAULTS = {
   widget: {
     title: "Support Chat",
     welcome: "Hi! How can I help you today?",
-    options: "Getting Started,Common Issues,Billing,Contact Support",
+    options: "Getting Started,Embed Widget,Pricing,Human Handoff",
     primaryColor: "#2563eb",
     secondaryColor: "#f3f4f6",
     logo: "",
@@ -258,6 +258,11 @@ function buildProviderConfig() {
 
 let cached = null;
 
+function generateWidgetToken(siteId) {
+  const prefix = String(siteId || "site").replace(/-/g, "_");
+  return `pub_${prefix}_${crypto.randomBytes(12).toString("hex")}`;
+}
+
 export function loadConfig({ reload = false } = {}) {
   if (cached && !reload) return cached;
 
@@ -304,6 +309,18 @@ export function loadConfig({ reload = false } = {}) {
   if (storedSites.length === 0) {
     upsertStoredSite(defaultSeedSite());
     storedSites = readStoredSites();
+  } else {
+    // Self-heal any legacy/corrupted site row missing a widget token.
+    let repaired = false;
+    for (const stored of storedSites) {
+      const hasKeys = Array.isArray(stored.keys) ? stored.keys.length > 0 : Boolean(stored.keys || stored.key);
+      if (!hasKeys) {
+        stored.keys = [generateWidgetToken(slugify(stored.id || stored.name))];
+        upsertStoredSite(stored);
+        repaired = true;
+      }
+    }
+    if (repaired) storedSites = readStoredSites();
   }
 
   config.sites = storedSites.map((site) => normalizeSite(site, config));
@@ -361,7 +378,7 @@ export function addSiteToConfig({ id, name, origins = [], docsMode = "in-app", g
   }
 
   const cleanOrigins = cleanOriginsList(origins);
-  const token = `pub_${siteId}_${crypto.randomBytes(12).toString("hex")}`;
+  const token = generateWidgetToken(siteId);
   const siteEntry = {
     id: siteId,
     name: String(name || siteId).trim(),

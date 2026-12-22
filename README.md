@@ -136,7 +136,7 @@ docker compose up -d --build
 
 ### Landing-only Showcase (Vercel)
 
-Deploy `frontend/` as a static site. Vercel sets `VERCEL=1` automatically (or set `PUBLIC_LANDING_ONLY=1`), which hides `/login` and `/dashboard` and redirects them to `/`. Optionally set `PUBLIC_SITE_URL`, `PUBLIC_SUPPBOT_API_URL`, `PUBLIC_SUPPBOT_WIDGET_TOKEN`, `PUBLIC_KOFI_URL`, and `PUBLIC_UMAMI_WEBSITE_ID`.
+Deploy `frontend/` as a static site. Vercel sets `VERCEL=1` automatically (or set `PUBLIC_LANDING_ONLY=1`), which hides `/login` and `/dashboard` and redirects them to `/`. Optionally set `PUBLIC_SITE_URL`, `PUBLIC_SUPPBOT_API_URL`, `PUBLIC_SUPPBOT_WIDGET_TOKEN`, and `PUBLIC_UMAMI_WEBSITE_ID`.
 
 ---
 

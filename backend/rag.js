@@ -265,8 +265,7 @@ function indexChunks(site, loaded, chunks) {
 
     database
       .prepare(
-        "INSERT INTO sites(id, name, origins, config, created_at) VALUES (?, ?, ?, ?, ?) " +
-          "ON CONFLICT(id) DO UPDATE SET name = excluded.name, origins = excluded.origins, config = excluded.config"
+        "INSERT OR IGNORE INTO sites(id, name, origins, config, created_at) VALUES (?, ?, ?, ?, ?)"
       )
       .run(
         site.id,

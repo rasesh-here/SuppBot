@@ -217,7 +217,7 @@ export const siteConfig = {
     ["data-widget-token", "-", "Public site key generated for your website."],
     ["data-title", "Support Chat", "Header title shown in the chat window."],
     ["data-welcome", "Hi! How can I help you today?", "First greeting message visitors see."],
-    ["data-options", "Getting Started, Billing…", "Comma-separated quick-reply buttons."],
+    ["data-options", "Getting Started, Embed Widget…", "Comma-separated quick-reply buttons."],
     ["data-primary-color", "#2563eb", "Accent colour matching your brand."],
     ["data-secondary-color", "#f4f4f6", "Soft tint for the user message bubble."],
     ["data-logo", "/suppbot-logo.webp", "Brand logo URL in the header and assistant avatar."],
@@ -267,10 +267,11 @@ export const siteConfig = {
 
   demoWidget: {
     enabled: true,
-    apiUrl: import.meta.env.PUBLIC_SUPPBOT_API_URL || "http://localhost:3001",
-    widgetToken: import.meta.env.PUBLIC_SUPPBOT_WIDGET_TOKEN || "pub_suppbot_secretkey",
+    apiUrl: import.meta.env.PUBLIC_SUPPBOT_API_URL,
+    widgetToken: import.meta.env.PUBLIC_SUPPBOT_WIDGET_TOKEN ,
     title: "SuppBot Support",
     welcome: "Hi! Ask anything about SuppBot or try the live widget.",
+    options: "Getting Started,Embed Widget,Pricing,Human Handoff",
   },
 
   analytics: {

@@ -2,8 +2,8 @@
 FROM node:24-alpine AS web
 WORKDIR /app/frontend
 RUN npm install -g pnpm@12.15.0
-COPY frontend/package.json frontend/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --prod=false
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --prod=false --allow-build esbuild --allow-build sharp
 COPY frontend ./
 RUN pnpm build
 

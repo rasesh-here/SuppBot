@@ -46,7 +46,7 @@ test("addSiteToConfig, updateSiteInConfig and deleteSiteFromConfig persist in SQ
     docsMode: "in-app",
   });
   assert.equal(created.id, "acme-app");
-  assert.ok(created.token.startsWith("pub_acme-app_"));
+  assert.ok(created.token.startsWith("pub_acme_app_"));
   assert.deepEqual(created.origins, ["https://acme.example"]);
   assert.equal(loadConfig().sites.length, initialCount + 1);
 
@@ -66,4 +66,26 @@ test("addSiteToConfig, updateSiteInConfig and deleteSiteFromConfig persist in SQ
   assert.equal(loadConfig().sites.length, initialCount);
   const lastId = loadConfig().sites[0].id;
   assert.throws(() => deleteSiteFromConfig(lastId), /last remaining site/i);
+});
+
+test("indexing docs never wipes a site's widget token or origins", async () => {
+  const { indexMarkdownSource } = await import("../rag.js");
+  resetDbForTests(":memory:");
+  loadConfig({ reload: true });
+  const created = addSiteToConfig({
+    name: "Token Safe",
+    origins: "https://safe.example.com",
+    docsMode: "in-app",
+  });
+  const site = loadConfig().siteMap.get(created.id);
+  indexMarkdownSource(site, {
+    key: "guide",
+    source: "guide.md",
+    content: "# Guide\n\n## Setup\n\nHello world.",
+    force: true,
+  });
+  const reloaded = loadConfig({ reload: true }).siteMap.get(created.id);
+  assert.deepEqual(reloaded.keys, [created.token]);
+  assert.ok(reloaded.origins.includes("https://safe.example.com"));
+  assert.equal(reloaded.docsMode, "in-app");
 });

@@ -14,7 +14,6 @@ services:
       # Set this to the public origin so handoff transcript links work.
       BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-http://localhost:3001}
     volumes:
-      - ./backend/docs:/app/backend/docs:ro
       - suppbot-data:/app/backend/data
     restart: unless-stopped
 
