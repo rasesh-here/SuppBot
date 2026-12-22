@@ -383,20 +383,16 @@ const workflowIcons = [BookOpenTextIcon, CodeIcon, ChartLineUpIcon];
 
   <script is:inline define:vars={{ storageKey: themeConfig.storageKey }}>
     (function () {
-      var mql = window.matchMedia("(prefers-color-scheme: dark)");
       var toggle = document.getElementById("theme-toggle");
 
       if (toggle) {
         toggle.addEventListener("click", function () {
           var currentDark = document.documentElement.classList.contains("dark");
           var next = currentDark ? "light" : "dark";
-          var sys = mql.matches ? "dark" : "light";
-          var pref = next === sys ? null : next;
           try {
-            if (pref) localStorage.setItem(storageKey, pref);
-            else localStorage.removeItem(storageKey);
+            localStorage.setItem(storageKey, next);
           } catch {}
-          if (window.__suppbotSyncTheme) window.__suppbotSyncTheme(pref);
+          if (window.__suppbotSyncTheme) window.__suppbotSyncTheme(next);
         });
       }
 

@@ -788,7 +788,7 @@ export default function DashboardApp() {
                         title: "Run retention purge",
                         type: "confirm",
                         payload: {
-                          message: `Delete questions and conversations older than the retention window for ${site}? Aggregate usage is kept for budget tracking.`,
+                          message: `Delete questions and conversations older than the retention window for ${site}?`,
                           confirmLabel: "Purge old data",
                           onConfirm: async () => {
                             const res = await api(`/api/admin/retention/purge?site=${encodeURIComponent(site)}`, {

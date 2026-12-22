@@ -208,17 +208,31 @@ export async function syncGitSite(site, { changedFiles = null, removedFiles = nu
   const cacheDir = path.join(BACKEND_DIR, "data", "git-cache", site.id);
   fs.mkdirSync(path.dirname(cacheDir), { recursive: true });
 
-  if (!fs.existsSync(path.join(cacheDir, ".git"))) {
-    await execFileAsync("git", ["clone", "--depth", "1", "--branch", branch, site.git.repo, cacheDir], {
-      timeout: 60_000,
-    });
-  } else {
-    await execFileAsync("git", ["-C", cacheDir, "fetch", "--depth", "1", "origin", branch], {
-      timeout: 60_000,
-    });
-    await execFileAsync("git", ["-C", cacheDir, "reset", "--hard", `origin/${branch}`], {
-      timeout: 30_000,
-    });
+  const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+  try {
+    if (!fs.existsSync(path.join(cacheDir, ".git"))) {
+      await execFileAsync("git", ["clone", "--depth", "1", "--branch", branch, site.git.repo, cacheDir], {
+        timeout: 60_000,
+        env: gitEnv,
+      });
+    } else {
+      await execFileAsync("git", ["-C", cacheDir, "fetch", "--depth", "1", "origin", branch], {
+        timeout: 60_000,
+        env: gitEnv,
+      });
+      await execFileAsync("git", ["-C", cacheDir, "reset", "--hard", `origin/${branch}`], {
+        timeout: 30_000,
+        env: gitEnv,
+      });
+    }
+  } catch (error) {
+    const detail = `${error?.stderr || ""}\n${error?.message || ""}`;
+    if (/could not read Username|Authentication failed|Repository not found|Permission denied/i.test(detail)) {
+      throw new Error(
+        "Could not access this Git repository. Make sure the URL is correct and the repository is set to Public (private repos are not supported yet)."
+      );
+    }
+    throw error;
   }
 
   const { stdout: shaOut } = await execFileAsync("git", ["-C", cacheDir, "rev-parse", "HEAD"], {

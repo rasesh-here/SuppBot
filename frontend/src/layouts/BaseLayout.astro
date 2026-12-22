@@ -61,7 +61,7 @@ const jsonLd = {
     >
       (function () {
         function syncTheme(pref) {
-          var isDark = pref === "dark" || (!pref && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var isDark = pref === "dark";
           var root = document.documentElement;
           root.setAttribute("data-theme", isDark ? darkTheme : lightTheme);
           root.classList.toggle("dark", isDark);
@@ -69,8 +69,7 @@ const jsonLd = {
           if (metaTheme) metaTheme.setAttribute("content", isDark ? themeColorDark : themeColorLight);
           var host = document.getElementById("suppbot-root");
           if (host) {
-            if (pref === "light" || pref === "dark") host.setAttribute("data-sb-theme", pref);
-            else host.removeAttribute("data-sb-theme");
+            host.setAttribute("data-sb-theme", isDark ? "dark" : "light");
           }
         }
         try {

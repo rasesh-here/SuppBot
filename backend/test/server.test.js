@@ -134,17 +134,24 @@ test("low confidence refuses without calling the model", async () => {
   assert.equal(data.citations.length, 0);
 });
 
-test("human handoff intent replies warmly and opens handoff", async () => {
-  const response = await fetch(`${base}/chat`, {
-    method: "POST",
-    headers: headers({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ message: "can i talk to a human?" }),
-  });
-  assert.equal(response.status, 200);
-  const data = await response.json();
-  assert.equal(data.answered, true);
-  assert.equal(data.openHandoff, true);
-  assert.equal(data.missReason, null);
+test("human handoff intent replies warmly and opens handoff when webhook configured", async () => {
+  const prev = process.env.SLACK_WEBHOOK_URL;
+  process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/T00/B00/TEST";
+  try {
+    const response = await fetch(`${base}/chat`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ message: "can i talk to a human?" }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.answered, true);
+    assert.equal(data.openHandoff, true);
+    assert.equal(data.missReason, null);
+  } finally {
+    if (prev === undefined) delete process.env.SLACK_WEBHOOK_URL;
+    else process.env.SLACK_WEBHOOK_URL = prev;
+  }
 });
 
 test("a bad origin and a bad token are rejected", async () => {
@@ -163,27 +170,42 @@ test("a bad origin and a bad token are rejected", async () => {
   assert.equal(badToken.status, 401);
 });
 
-test("handoff records a request and accepts consent", async () => {
-  const response = await fetch(`${base}/handoff`, {
+test("handoff is disabled without webhook and records message-only request when configured", async () => {
+  const prev = process.env.SLACK_WEBHOOK_URL;
+  delete process.env.SLACK_WEBHOOK_URL;
+  delete process.env.DISCORD_WEBHOOK_URL;
+
+  const disabledRes = await fetch(`${base}/handoff`, {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
-    body: JSON.stringify({
-      contact: "visitor@example.com",
-      consent: true,
-      message: "Please follow up",
-      reason: "visitor_requested",
-    }),
+    body: JSON.stringify({ message: "Need help" }),
   });
-  assert.equal(response.status, 200);
-  const data = await response.json();
-  assert.equal(data.ok, true);
-  assert.ok(data.handoffId.startsWith("ho_"));
+  assert.equal(disabledRes.status, 400);
 
-  const handoffs = await fetch(`${base}/api/admin/handoffs?site=${site.id}`, {
-    headers: { Authorization: basic },
-  });
-  assert.equal(handoffs.status, 200);
-  assert.ok((await handoffs.json()).rows.length >= 1);
+  process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/T00/B00/TEST";
+  try {
+    const response = await fetch(`${base}/handoff`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message: "Please follow up",
+        reason: "visitor_requested",
+      }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.ok, true);
+    assert.ok(data.handoffId.startsWith("ho_"));
+
+    const handoffs = await fetch(`${base}/api/admin/handoffs?site=${site.id}`, {
+      headers: { Authorization: basic },
+    });
+    assert.equal(handoffs.status, 200);
+    assert.ok((await handoffs.json()).rows.length >= 1);
+  } finally {
+    if (prev === undefined) delete process.env.SLACK_WEBHOOK_URL;
+    else process.env.SLACK_WEBHOOK_URL = prev;
+  }
 });
 
 test("admin API and dashboard require credentials", async () => {

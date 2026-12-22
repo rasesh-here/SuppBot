@@ -4,11 +4,11 @@ import {
   ChartBarIcon,
   ChatCircleDotsIcon,
   CheckCircleIcon,
-  CurrencyDollarIcon,
+  ClockIcon,
   PaperPlaneTiltIcon,
   ThumbsUpIcon,
 } from "@phosphor-icons/react";
-import { EmptyState, Panel, StatCard, StatusBadge, money, pct, scoreWidth, when, type Tab } from "./shared";
+import { EmptyState, Panel, StatCard, StatusBadge, pct, scoreWidth, when, type Tab } from "./shared";
 
 export default function OverviewTab({
   data,
@@ -83,10 +83,10 @@ export default function OverviewTab({
           tone="text-info"
         />
         <StatCard
-          label="Estimated cost"
-          value={money(overview.costUsd)}
-          sub={`${overview.tokensIn + overview.tokensOut} tokens · p95 ${overview.p95LatencyMs} ms`}
-          icon={CurrencyDollarIcon}
+          label="Response time"
+          value={`${overview.p95LatencyMs} ms`}
+          sub={`p95 latency · ${overview.tokensIn + overview.tokensOut} tokens`}
+          icon={ClockIcon}
           tone="text-accent"
         />
       </div>

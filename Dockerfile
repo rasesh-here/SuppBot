@@ -18,6 +18,7 @@ ENV NODE_ENV=production \
     PORT=3001 \
     ANALYTICS_DB_PATH=/app/backend/data/suppbot.db
 WORKDIR /app
+RUN apk add --no-cache git
 
 COPY --from=deps /app/backend/node_modules ./backend/node_modules
 COPY --from=web /app/frontend/dist ./frontend/dist

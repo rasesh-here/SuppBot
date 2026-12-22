@@ -427,10 +427,10 @@ export default function DashboardModal({
                 {siteForm.docsMode === "git" && (
                   <div className="space-y-2.5">
                     <p className="text-[11px] leading-relaxed text-base-content/55">
-                      SuppBot syncs .md, .mdx and .txt files from this repository in the background.
+                      SuppBot syncs .md, .mdx and .txt files from a public Git repository in the background. Private repositories are not supported yet.
                     </p>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-base-content/65">Git repo URL</span>
+                      <span className="mb-1.5 block text-xs font-medium text-base-content/65">Public Git repo URL</span>
                       <input
                         value={siteForm.repo}
                         onChange={(e) => setSiteForm({ ...siteForm, repo: e.target.value })}
@@ -487,17 +487,6 @@ export default function DashboardModal({
                           value={siteForm.modelName}
                           onChange={(e) => setSiteForm({ ...siteForm, modelName: e.target.value })}
                           className="input input-xs h-8 w-full border-base-300 bg-base-100 font-mono text-xs"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-medium text-base-content/65">Daily budget (USD)</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          value={siteForm.dailyBudgetUsd}
-                          onChange={(e) => setSiteForm({ ...siteForm, dailyBudgetUsd: e.target.value })}
-                          className="input input-xs h-8 w-full border-base-300 bg-base-100 text-xs"
                         />
                       </label>
                       <label className="block">

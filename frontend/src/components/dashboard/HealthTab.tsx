@@ -1,5 +1,5 @@
-import { ChartBarIcon, ChatCircleDotsIcon, CheckCircleIcon, CurrencyDollarIcon } from "@phosphor-icons/react";
-import { EmptyState, Panel, StatCard, money, when } from "./shared";
+import { ChartBarIcon, ChatCircleDotsIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { EmptyState, Panel, StatCard, when } from "./shared";
 
 export default function HealthTab({
   health,
@@ -12,39 +12,12 @@ export default function HealthTab({
   days: number;
   onPurge: () => void;
 }) {
-  const usage = health.usageToday || { costUsd: 0, questions: 0 };
-  const budget = Number(health.budget || 0);
-  const ratio = Math.min(100, Math.round(Number(health.budgetUsedRatio || 0) * 100));
+  const usage = health.usageToday || { questions: 0 };
   const providers = status?.providers || {};
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Spend today"
-          value={money(usage.costUsd)}
-          sub={budget ? `Daily cap ${money(budget)}` : "No daily cap configured"}
-          icon={CurrencyDollarIcon}
-          tone="text-accent"
-        />
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-base-content/60">Budget used today</span>
-            <span className="grid h-7 w-7 place-items-center rounded-field bg-base-200 text-info" aria-hidden="true">
-              <ChartBarIcon size={15} weight="bold" />
-            </span>
-          </div>
-          <div className="mt-2 text-2xl font-semibold tracking-tight text-base-content tabular-nums">{ratio}%</div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-base-200">
-            <span
-              className={`block h-full rounded-full ${ratio >= 90 ? "bg-error" : ratio >= 70 ? "bg-warning" : "bg-primary"}`}
-              style={{ width: `${ratio}%` }}
-            />
-          </div>
-          <div className="mt-1.5 text-[11px] text-base-content/55">
-            {budget ? `${money(Math.max(0, budget - usage.costUsd))} remaining` : "Set dailyBudgetUsd in config"}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatCard
           label="Questions today"
           value={usage.questions}
@@ -67,7 +40,7 @@ export default function HealthTab({
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="Cost by model" detail={`Token usage and spend over the last ${days} days`}>
+        <Panel title="Model usage" detail={`Token usage over the last ${days} days`}>
           {(health.costByModel || []).length ? (
             <div className="overflow-x-auto">
               <table className="table table-sm w-full text-left text-xs">
@@ -76,7 +49,6 @@ export default function HealthTab({
                     <th className="bg-transparent">Model</th>
                     <th className="bg-transparent text-right">Questions</th>
                     <th className="bg-transparent text-right">Tokens in / out</th>
-                    <th className="bg-transparent text-right">Cost</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -87,15 +59,14 @@ export default function HealthTab({
                       <td className="text-right tabular-nums text-base-content/60">
                         {m.tokens_in} / {m.tokens_out}
                       </td>
-                      <td className="text-right font-semibold tabular-nums">{money(m.cost_usd)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <EmptyState icon={CurrencyDollarIcon} title="No model usage recorded yet">
-              Cost will appear after your first answered questions.
+            <EmptyState icon={ChartBarIcon} title="No model usage recorded yet">
+              Usage will appear after your first answered questions.
             </EmptyState>
           )}
         </Panel>
@@ -138,7 +109,7 @@ export default function HealthTab({
         </Panel>
       </div>
 
-      <Panel title="Recent errors" detail="Model, budget and webhook problems">
+      <Panel title="Recent errors" detail="Model and webhook problems">
         {(health.errors || []).length ? (
           <div className="overflow-x-auto">
             <table className="table table-sm w-full text-left text-xs">
@@ -173,7 +144,7 @@ export default function HealthTab({
           <div>
             <div className="text-xs font-medium text-base-content">Data retention</div>
             <p className="mt-0.5 text-[11px] text-base-content/55">
-              Raw questions are deleted after {status?.retentionDays ?? "-"} days. Aggregate usage is kept longer for budget tracking.
+              Raw questions are deleted after {status?.retentionDays ?? "-"} days.
             </p>
           </div>
           <button

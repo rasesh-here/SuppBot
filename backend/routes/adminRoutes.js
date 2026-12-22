@@ -366,7 +366,9 @@ export function registerAdminRoutes(app, { frontendDist, version }) {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "font-src 'self' https://fonts.gstatic.com data:; " +
         "img-src 'self' data:; connect-src 'self'; frame-src https://ko-fi.com; frame-ancestors 'none'; base-uri 'none'"
     );
     const builtDashboard = path.join(frontendDist, "dashboard", "index.html");

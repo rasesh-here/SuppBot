@@ -40,6 +40,18 @@ function handleTabKeys(e: KeyboardEvent<HTMLDivElement>, ids: string[], current:
 
 export function HeroProductCanvas() {
   const preview = siteConfig.heroChatPreview;
+  const [draft, setDraft] = useState(preview.starterQuestion);
+
+  function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    const message = draft.trim();
+    const sb = (window as any).SuppBot;
+    if (message && sb && typeof sb.ask === "function") {
+      sb.ask(message);
+    } else {
+      openLiveWidget();
+    }
+  }
 
   return (
     <div className="surface overflow-hidden rounded-box shadow-sm">
@@ -107,17 +119,26 @@ export function HeroProductCanvas() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-base-300 bg-base-200/45 px-4 py-2.5">
-          <span className="text-xs text-base-content/45">Write a message…</span>
+        <form
+          onSubmit={handleSend}
+          className="flex items-center justify-between gap-2 border-t border-base-300 bg-base-200/45 px-3 py-2"
+        >
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Write a message..."
+            aria-label="Ask SuppBot a question"
+            className="min-w-0 flex-1 bg-transparent px-1.5 py-1 text-xs text-base-content placeholder:text-base-content/45 focus:outline-none"
+          />
           <button
-            type="button"
-            onClick={openLiveWidget}
-            className="btn btn-primary btn-xs rounded-field font-medium"
+            type="submit"
+            className="btn btn-primary btn-xs rounded-field font-medium shrink-0"
           >
-            <span>Try live</span>
+            <span>Send</span>
             <PaperPlaneTiltIcon size={12} weight="fill" aria-hidden="true" />
           </button>
-        </div>
+        </form>
     </div>
   );
 }

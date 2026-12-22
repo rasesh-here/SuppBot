@@ -3,7 +3,7 @@ import {
   BookOpenTextIcon,
   ChartBarIcon,
   ChatCircleDotsIcon,
-  CurrencyDollarIcon,
+  CheckCircleIcon,
   GearSixIcon,
   MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
@@ -33,7 +33,7 @@ export const TAB_META: Record<Tab, { title: string; subtitle: string }> = {
   docs: { title: "Docs performance", subtitle: "Which sections get cited and which don't" },
   "manage-docs": { title: "Manage docs", subtitle: "Write, sync and index your documentation" },
   handoffs: { title: "Handoffs", subtitle: "Where conversations reach a human" },
-  health: { title: "Health & cost", subtitle: "Spend, models and system events" },
+  health: { title: "Health", subtitle: "Models, providers and system events" },
   settings: { title: "Apps & settings", subtitle: "Linked products, origins and embed code" },
 };
 
@@ -53,7 +53,7 @@ export const NAV_GROUPS: { label: string; items: [Tab, string, any][] }[] = [
     items: [
       ["manage-docs", "Manage docs", PencilSimpleIcon],
       ["handoffs", "Handoffs", PaperPlaneTiltIcon],
-      ["health", "Health & cost", CurrencyDollarIcon],
+      ["health", "Health", CheckCircleIcon],
       ["settings", "Apps & settings", GearSixIcon],
     ],
   },
@@ -73,11 +73,6 @@ export const ALL_TABS: Tab[] = [
 
 export function pct(value: any) {
   return value === null || value === undefined ? "n/a" : `${(Number(value) * 100).toFixed(1)}%`;
-}
-
-export function money(value: any) {
-  const n = Number(value || 0);
-  return `$${n.toFixed(n < 0.01 && n > 0 ? 5 : 2)}`;
 }
 
 export function when(ms: any) {

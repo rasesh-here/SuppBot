@@ -517,6 +517,17 @@ export function estimateCost(model, tokensIn, tokensOut) {
   return (tokensIn / 1_000_000) * price.input + (tokensOut / 1_000_000) * price.output;
 }
 
+export function hasHandoffChannel(site) {
+  if (process.env.SLACK_WEBHOOK_URL?.trim() || process.env.DISCORD_WEBHOOK_URL?.trim()) {
+    return true;
+  }
+  const channels = Array.isArray(site?.handoff?.channels) ? site.handoff.channels : [];
+  return channels.some((channel) => {
+    const target = typeof channel === "string" ? "" : channel?.webhookUrl || channel?.url || "";
+    return Boolean(target && !target.includes("${"));
+  });
+}
+
 export function publicSiteConfig(site) {
   return {
     siteId: site.id,
@@ -527,7 +538,7 @@ export function publicSiteConfig(site) {
       perIpPerHour: site.limits.perIpPerHour,
     },
     analytics: { notice: site.branding?.aiNotice || site.widget.aiNotice, enabled: site.analytics.enabled },
-    handoff: { enabled: site.handoff.enabled, contactConsentRequired: site.handoff.contactConsentRequired },
+    handoff: { enabled: site.handoff.enabled !== false && hasHandoffChannel(site) },
     retrieval: { topK: site.retrieval.topK },
     version: 2,
   };

@@ -1,4 +1,4 @@
-import { loadConfig } from "../config.js";
+import { loadConfig, hasHandoffChannel } from "../config.js";
 import { ensureIndex, searchSite, isRefusal } from "../rag.js";
 import { callAI, streamAI, missingProviderMessage } from "../aiClient.js";
 import { siteAuth, originGuard, validateChatInput, sanitizeHistory } from "../security.js";
@@ -67,7 +67,7 @@ function refusalFor(site) {
 }
 
 function handoffIntentReply(message, site) {
-  if (site.handoff?.enabled === false) return null;
+  if (site.handoff?.enabled === false || !hasHandoffChannel(site)) return null;
   if (!HANDOFF_INTENT_RE.test(String(message || "").trim())) return null;
   return `Of course! I'm opening the support form so a human on the ${site.name} team can help you right away.`;
 }
@@ -639,21 +639,12 @@ export function registerChatRoutes(app, { asyncHandler }) {
     handoffRateLimit(),
     asyncHandler(async (req, res) => {
       const site = req.site;
-      if (site.handoff?.enabled === false) {
+      if (site.handoff?.enabled === false || !hasHandoffChannel(site)) {
         return res.status(400).json({ error: "handoff_disabled", message: "Human handoff is disabled for this site." });
       }
 
       const body = req.body || {};
       const contact = shortSummary(body.contact || body.email || "", 300);
-      if (site.handoff?.contactConsentRequired !== false && !contact) {
-        return res.status(400).json({
-          error: "contact_required",
-          message: "An email address or contact detail is required with consent to follow up.",
-        });
-      }
-      if (site.handoff?.contactConsentRequired !== false && body.consent !== true) {
-        return res.status(400).json({ error: "consent_required", message: "Consent is required to follow up." });
-      }
 
       const conversation = analytics.findConversation(body.conversationId, site.id);
       const lastQuestion = analytics.getLastQuestion(conversation?.id, site.id);

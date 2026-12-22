@@ -59,6 +59,7 @@ export const siteConfig = {
       "Paste one <script> tag with your widget token before </body>. It runs cleanly on top of your site without affecting your styles.",
     sampleSource: "Embedding the Widget",
     sampleLatency: "0.42s",
+    starterQuestion: "How do I add SuppBot to my site?",
   },
 
   impactStats: [
