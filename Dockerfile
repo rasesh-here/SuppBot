@@ -1,15 +1,15 @@
 # Build context: repository root
 FROM node:24-alpine AS web
 WORKDIR /app/frontend
-RUN corepack enable
+RUN npm install -g pnpm@12.15.0
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --prod=false
 COPY frontend ./
 RUN pnpm build
 
 FROM node:24-alpine AS deps
 WORKDIR /app/backend
-RUN corepack enable
+RUN npm install -g pnpm@12.15.0
 COPY backend/package.json backend/pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile
 
@@ -18,7 +18,6 @@ ENV NODE_ENV=production \
     PORT=3001 \
     ANALYTICS_DB_PATH=/app/backend/data/suppbot.db
 WORKDIR /app
-RUN corepack enable
 
 COPY --from=deps /app/backend/node_modules ./backend/node_modules
 COPY --from=web /app/frontend/dist ./frontend/dist
