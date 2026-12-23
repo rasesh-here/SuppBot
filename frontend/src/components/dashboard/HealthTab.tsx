@@ -41,7 +41,7 @@ export default function HealthTab({
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Model usage" detail={`Token usage over the last ${days} days`}>
-          {(health.costByModel || []).length ? (
+          {(health.usageByModel || []).length ? (
             <div className="overflow-x-auto">
               <table className="table table-sm w-full text-left text-xs">
                 <thead>
@@ -52,7 +52,7 @@ export default function HealthTab({
                   </tr>
                 </thead>
                 <tbody>
-                  {health.costByModel.map((m: any) => (
+                  {health.usageByModel.map((m: any) => (
                     <tr key={m.model || "none"}>
                       <td className="font-mono text-[11px] text-base-content/75">{m.model || "none"}</td>
                       <td className="text-right tabular-nums">{m.questions}</td>

@@ -23,9 +23,7 @@ const DEFAULTS = {
   model: {
     provider: "groq",
     name: "openai/gpt-oss-20b",
-    fallback: [
-      { provider: "openai", name: "gpt-4o-mini" },
-    ],
+    fallback: [],
     temperature: 0.2,
     maxInputTokens: 3000,
     maxOutputTokens: 500,
@@ -41,8 +39,6 @@ const DEFAULTS = {
     perIpPerHour: 30,
     perSitePerHour: 600,
     globalPerHour: 3000,
-    dailyBudgetUsd: 5,
-    globalDailyBudgetUsd: 0,
     maxMessageChars: 1000,
     maxHandoffsPerIpPerHour: 3,
   },
@@ -74,18 +70,6 @@ const DEFAULTS = {
   },
   sources: [],
   origins: [],
-};
-
-// USD per 1M tokens. Re-check vendor pricing before quoting it.
-const DEFAULT_PRICING = {
-  "openai/gpt-oss-20b": { input: 0.1, output: 0.5 },
-  "openai/gpt-oss-120b": { input: 0.15, output: 0.75 },
-  "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
-  "gpt-4o-mini": { input: 0.15, output: 0.6 },
-  "gpt-4.1-mini": { input: 0.4, output: 1.6 },
-  "claude-haiku-4-5": { input: 1, output: 5 },
-  "claude-sonnet-4-5": { input: 3, output: 15 },
-  "llama3.2": { input: 0, output: 0 },
 };
 
 const PROVIDER_ENV = {
@@ -276,16 +260,12 @@ export function loadConfig({ reload = false } = {}) {
   if (process.env.MAX_MESSAGES_PER_IP_PER_HOUR) {
     config.limits.perIpPerHour = Number(process.env.MAX_MESSAGES_PER_IP_PER_HOUR);
   }
-  if (process.env.GLOBAL_DAILY_BUDGET_USD) {
-    config.limits.globalDailyBudgetUsd = Number(process.env.GLOBAL_DAILY_BUDGET_USD);
-  }
   config.server.port = port;
   config.server.nodeEnv = process.env.NODE_ENV || "development";
   config.server.publicUrl = (process.env.BACKEND_PUBLIC_URL || config.server.publicUrl || "").replace(/\/$/, "");
   config.configPath = "sqlite";
 
   config.providers = buildProviderConfig();
-  config.pricing = deepMerge(DEFAULT_PRICING, storedSettings.pricing || {});
 
   config.admin = {
     username: process.env.DASHBOARD_USER || storedSettings.admin?.username || "admin",
@@ -329,15 +309,6 @@ export function loadConfig({ reload = false } = {}) {
   if (config.sites.every((site) => site.keys.length === 0)) {
     console.warn(
       "[warn] No widget keys configured. Add a site key in Dashboard -> Apps & settings."
-    );
-  }
-
-  const unpriced = config.sites.filter(
-    (site) => site.model.provider !== "fake" && !config.pricing[site.model.name]
-  );
-  for (const site of unpriced) {
-    console.warn(
-      `[warn] No pricing entry for "${site.model.name}" (site ${site.id}). Cost and budget numbers will read $0.`
     );
   }
 
@@ -454,7 +425,6 @@ export function updateSiteInConfig(
   }
   if (isPlainObject(limits)) {
     mergeSection("limits", {
-      dailyBudgetUsd: limits.dailyBudgetUsd !== undefined ? Number(limits.dailyBudgetUsd) : undefined,
       perIpPerHour: limits.perIpPerHour !== undefined ? Number(limits.perIpPerHour) : undefined,
     });
   }
@@ -505,16 +475,6 @@ export function resolveSiteByToken(token) {
     }
   }
   return null;
-}
-
-function priceFor(model) {
-  const pricing = loadConfig().pricing;
-  return pricing[model] || { input: 0, output: 0 };
-}
-
-export function estimateCost(model, tokensIn, tokensOut) {
-  const price = priceFor(model);
-  return (tokensIn / 1_000_000) * price.input + (tokensOut / 1_000_000) * price.output;
 }
 
 export function hasHandoffChannel(site) {

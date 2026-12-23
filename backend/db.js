@@ -55,7 +55,6 @@ CREATE TABLE IF NOT EXISTS questions (
   latency_ms INTEGER,
   tokens_in INTEGER,
   tokens_out INTEGER,
-  cost_usd REAL,
   model TEXT,
   provider TEXT
 );
@@ -144,7 +143,6 @@ CREATE TABLE IF NOT EXISTS usage_daily (
   questions INTEGER DEFAULT 0,
   tokens_in INTEGER DEFAULT 0,
   tokens_out INTEGER DEFAULT 0,
-  cost_usd REAL DEFAULT 0,
   PRIMARY KEY (site_id, day)
 );
 
@@ -208,9 +206,9 @@ export function getDb(dbPath = null) {
   // Backfill aggregate usage for questions logged before the usage table
   // existed. INSERT OR IGNORE makes this safe to run on every boot.
   db.exec(
-    `INSERT OR IGNORE INTO usage_daily(site_id, day, questions, tokens_in, tokens_out, cost_usd)
+    `INSERT OR IGNORE INTO usage_daily(site_id, day, questions, tokens_in, tokens_out)
      SELECT site_id, date(asked_at / 1000, 'unixepoch'), COUNT(*),
-            COALESCE(SUM(tokens_in), 0), COALESCE(SUM(tokens_out), 0), COALESCE(SUM(cost_usd), 0)
+            COALESCE(SUM(tokens_in), 0), COALESCE(SUM(tokens_out), 0)
      FROM questions GROUP BY site_id, date(asked_at / 1000, 'unixepoch')`
   );
   return db;

@@ -234,6 +234,7 @@ function main() {
       '<div id="sc-handoff-head"><strong>Talk to a human</strong>' +
       '<button id="sc-handoff-close" type="button" aria-label="Close handoff form">' + svgIcon("close", 16) + '</button></div>' +
       '<p id="sc-handoff-copy">Send your message and this conversation to our team.</p>' +
+      '<label class="sc-label">Email (optional) <input id="sc-h-contact" type="email" autocomplete="email" placeholder="you@example.com" /></label>' +
       '<label class="sc-label">Message <textarea id="sc-h-message" rows="3" placeholder="Anything else the team should know?"></textarea></label>' +
       '<button id="sc-h-submit" type="button">Send to the team</button>' +
       '<div id="sc-h-status" role="status"></div>' +
@@ -509,7 +510,7 @@ function main() {
       state.history.push({ role: "user", content: text }, { role: "assistant", content: buffer });
       state.history = state.history.slice(-10);
 
-      if (data.openHandoff) openHandoff(state.lastQuestion, "visitor_requested");
+      if (data.openHandoff) suggestHandoff("visitor_requested", undefined, "Ready to reach the team?");
       else if (data.answered === false || data.missReason) registerMiss(data.missReason || "unanswered", data.confidence);
 
       scrollToEnd();
@@ -521,10 +522,14 @@ function main() {
       finish();
       (botEl.closest(".sc-row") || botEl).remove();
       setLoading(false);
-      if (error.status === 429 || (error.payload && error.payload.error === "budget_exceeded")) {
+      if (error.status === 429) {
         addMessage("error", (error.payload && error.payload.message) || "Too many messages. Please try again later.");
       } else {
-        addMessage("error", "Sorry, I could not answer that. Please try again.");
+        addMessage(
+          "error",
+          (error.payload && error.payload.message) ||
+            "I'm temporarily down and will be back in a little while. Please try again shortly."
+        );
         console.error("SuppBot stream error:", error);
       }
       focusInput();
@@ -579,14 +584,18 @@ function main() {
     }
   }
 
-  function suggestHandoff(reason, confidence) {
+  function suggestHandoff(reason, confidence, labelText) {
     if (!config.handoffEnabled) return;
     var el = document.createElement("div");
     el.className = "sc-suggest";
-    el.innerHTML =
-      "<span>I could not answer that well" +
-      (typeof confidence === "number" ? " (" + Math.round(confidence * 100) + "% match)" : "") +
-      ". Want a human instead?</span>";
+    var copy = labelText
+      ? labelText
+      : "I could not answer that well" +
+        (typeof confidence === "number" ? " (" + Math.round(confidence * 100) + "% match)" : "") +
+        ". Want a human instead?";
+    var span = document.createElement("span");
+    span.textContent = copy;
+    el.appendChild(span);
     var button = document.createElement("button");
     button.type = "button";
     button.textContent = "Talk to a human";
@@ -718,6 +727,7 @@ function main() {
   }
 
   async function submitHandoff() {
+    var contact = shadow.getElementById("sc-h-contact").value.trim();
     var message = shadow.getElementById("sc-h-message").value.trim();
     var statusEl = shadow.getElementById("sc-h-status");
     var submit = shadow.getElementById("sc-h-submit");
@@ -740,6 +750,7 @@ function main() {
           conversationId: state.conversationId,
           questionId: state.lastQuestionId,
           message: message || state.lastQuestion,
+          contact: contact,
           reason: "visitor_requested",
         }),
         credentials: "omit",

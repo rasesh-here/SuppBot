@@ -19,7 +19,7 @@ const site = {
   id: "analytics-test",
   name: "Analytics Test",
   analytics: { enabled: true, redact: true },
-  limits: { dailyBudgetUsd: 5, retentionDays: 90 },
+  limits: { retentionDays: 90 },
   model: {},
   widget: {},
 };
@@ -63,7 +63,6 @@ test("questions, answers, feedback and gaps are logged per site", () => {
     latencyMs: 120,
     tokensIn: 100,
     tokensOut: 40,
-    costUsd: 0.0005,
     model: "test-model",
     provider: "test",
   });
@@ -90,7 +89,8 @@ test("questions, answers, feedback and gaps are logged per site", () => {
   assert.equal(overview.answered, 1);
   assert.equal(overview.missed, 1);
   assert.equal(overview.up + overview.down, 0);
-  assert.equal(overview.costUsd, 0.0005);
+  assert.equal(overview.tokensIn, 100);
+  assert.equal(overview.tokensOut, 40);
 
   const questions = getQuestions(site.id, {});
   assert.equal(questions.total, 2);
@@ -168,7 +168,7 @@ test("a repeated question within five minutes is marked rephrased", () => {  res
   assert.equal(repeated.missReason, "rephrased");
 });
 
-test("analytics can be switched off without losing budget accounting", () => {
+test("analytics can be switched off without losing daily usage counts", () => {
   resetDbForTests();
   const privateSite = {
     ...site,
@@ -190,13 +190,12 @@ test("analytics can be switched off without losing budget accounting", () => {
     chunks: [],
     tokensIn: 50,
     tokensOut: 20,
-    costUsd: 0.001,
   });
   assert.equal(logged.questionId, null);
   assert.equal(getQuestions("private-site", {}).total, 0);
   const usage = getUsageToday("private-site");
   assert.equal(usage.questions, 1);
-  assert.ok(usage.costUsd > 0);
+  assert.equal(usage.tokensIn, 50);
 });
 
 test("deleteConversation removes its questions, feedback and handoffs", () => {

@@ -140,21 +140,20 @@ function dayKey(timestamp = Date.now()) {
 
 /**
  * Aggregate usage is kept even when per-question analytics is switched off, so
- * budget caps keep working without storing anyone's words.
+ * daily counts keep working without storing anyone's words.
  */
-function bumpUsage(siteId, { questions = 0, tokensIn = 0, tokensOut = 0, costUsd = 0 } = {}) {
+function bumpUsage(siteId, { questions = 0, tokensIn = 0, tokensOut = 0 } = {}) {
   const day = dayKey();
   getDb()
     .prepare(
-      `INSERT INTO usage_daily(site_id, day, questions, tokens_in, tokens_out, cost_usd)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO usage_daily(site_id, day, questions, tokens_in, tokens_out)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(site_id, day) DO UPDATE SET
          questions = questions + excluded.questions,
          tokens_in = tokens_in + excluded.tokens_in,
-         tokens_out = tokens_out + excluded.tokens_out,
-         cost_usd = cost_usd + excluded.cost_usd`
+         tokens_out = tokens_out + excluded.tokens_out`
     )
-    .run(siteId, day, Number(questions || 0), Number(tokensIn || 0), Number(tokensOut || 0), Number(costUsd || 0));
+    .run(siteId, day, Number(questions || 0), Number(tokensIn || 0), Number(tokensOut || 0));
 }
 
 export function logQuestion({
@@ -170,7 +169,6 @@ export function logQuestion({
   latencyMs = 0,
   tokensIn = 0,
   tokensOut = 0,
-  costUsd = 0,
   model = "",
   provider = "",
 }) {
@@ -188,7 +186,7 @@ export function logQuestion({
     answered,
   });
 
-  bumpUsage(site.id, { questions: 1, tokensIn, tokensOut, costUsd });
+  bumpUsage(site.id, { questions: 1, tokensIn, tokensOut });
 
   if (site.analytics?.enabled === false) {
     return { questionId: null, missReason, answered, rephrased };
@@ -199,8 +197,8 @@ export function logQuestion({
       .prepare(
         `INSERT INTO questions(
           id, conversation_id, site_id, asked_at, text_redacted, answer_redacted, top_score, confidence,
-          answered, citations, miss_reason, latency_ms, tokens_in, tokens_out, cost_usd, model, provider
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          answered, citations, miss_reason, latency_ms, tokens_in, tokens_out, model, provider
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -217,7 +215,6 @@ export function logQuestion({
         Math.round(latencyMs),
         Math.round(tokensIn),
         Math.round(tokensOut),
-        Number(costUsd || 0),
         model || "",
         provider || ""
       );
@@ -314,21 +311,15 @@ export function logEvent({ siteId, type, payload = {} }) {
 export function getUsageToday(siteId) {
   const row = getDb()
     .prepare(
-      "SELECT COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(questions), 0) AS questions " +
-      "FROM usage_daily WHERE site_id = ? AND day = ?"
+      "SELECT COALESCE(SUM(questions), 0) AS questions, COALESCE(SUM(tokens_in), 0) AS tokens_in, " +
+      "COALESCE(SUM(tokens_out), 0) AS tokens_out FROM usage_daily WHERE site_id = ? AND day = ?"
     )
     .get(siteId, dayKey());
-  return { costUsd: Number(row?.cost || 0), questions: Number(row?.questions || 0) };
-}
-
-export function getGlobalUsageToday() {
-  const row = getDb()
-    .prepare(
-      "SELECT COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(questions), 0) AS questions " +
-      "FROM usage_daily WHERE day = ?"
-    )
-    .get(dayKey());
-  return { costUsd: Number(row?.cost || 0), questions: Number(row?.questions || 0) };
+  return {
+    questions: Number(row?.questions || 0),
+    tokensIn: Number(row?.tokens_in || 0),
+    tokensOut: Number(row?.tokens_out || 0),
+  };
 }
 
 export function getLastQuestion(conversationId, siteId) {
@@ -361,7 +352,6 @@ export function getOverview(siteId, options = {}) {
                 COALESCE(SUM(CASE WHEN answered = 1 THEN 1 ELSE 0 END), 0) AS answered,
                 COALESCE(SUM(CASE WHEN miss_reason IS NOT NULL THEN 1 ELSE 0 END), 0) AS missed,
                 COALESCE(SUM(citations), 0) AS citations,
-                COALESCE(SUM(cost_usd), 0) AS cost,
                 COALESCE(SUM(tokens_in), 0) AS tokens_in,
                 COALESCE(SUM(tokens_out), 0) AS tokens_out,
                 COALESCE(AVG(confidence), 0) AS confidence
@@ -442,7 +432,6 @@ export function getOverview(siteId, options = {}) {
     handoffs: Number(conversations.handoffs || 0),
     up: Number(feedback.up || 0),
     down: Number(feedback.down || 0),
-    costUsd: Number(Number(totals.cost || 0).toFixed(6)),
     tokensIn: Number(totals.tokens_in || 0),
     tokensOut: Number(totals.tokens_out || 0),
     avgConfidence: Number(Number(totals.confidence || 0).toFixed(3)),
@@ -504,7 +493,7 @@ export function getQuestions(siteId, options = {}) {
     db
       .prepare(
         `SELECT q.id, q.conversation_id, q.asked_at, q.text_redacted, q.answer_redacted,
-                q.answered, q.citations, q.confidence, q.miss_reason, q.latency_ms, q.cost_usd,
+                q.answered, q.citations, q.confidence, q.miss_reason, q.latency_ms,
                 q.model, q.provider, c.page_url, c.lang,
                 (SELECT f.value FROM feedback f WHERE f.question_id = q.id ORDER BY f.at DESC LIMIT 1) AS feedback
          ${base}
@@ -603,31 +592,27 @@ export function getHealth(siteId, options = {}) {
     db
       .prepare(
         "SELECT type, payload, at FROM events WHERE (site_id = ? OR site_id IS NULL) AND at >= ? " +
-        "AND type IN ('model_error','webhook_error','budget_exceeded') ORDER BY at DESC LIMIT 20"
+        "AND type IN ('model_error','webhook_error') ORDER BY at DESC LIMIT 20"
       )
       .all(siteId, from)
   );
-  const costByModel = allToObjects(
+  const usageByModel = allToObjects(
     db
       .prepare(
-        `SELECT model, COUNT(*) AS questions, COALESCE(SUM(cost_usd), 0) AS cost_usd,
+        `SELECT model, COUNT(*) AS questions,
                 COALESCE(SUM(tokens_in), 0) AS tokens_in, COALESCE(SUM(tokens_out), 0) AS tokens_out
          FROM questions WHERE site_id = ? AND asked_at >= ?
-         GROUP BY model ORDER BY cost_usd DESC`
+         GROUP BY model ORDER BY questions DESC`
       )
       .all(siteId, from)
   );
   const usageToday = getUsageToday(siteId);
-  const site = loadConfig().siteMap.get(siteId);
-  const budget = Number(site?.limits?.dailyBudgetUsd || 0);
 
   return {
     events,
     errors,
-    costByModel,
+    usageByModel,
     usageToday,
-    budget,
-    budgetUsedRatio: budget > 0 ? Number((usageToday.costUsd / budget).toFixed(3)) : 0,
   };
 }
 
@@ -639,8 +624,7 @@ export function getDailySeries(siteId, options = {}) {
         `SELECT date(asked_at / 1000, 'unixepoch') AS day,
                 COUNT(*) AS questions,
                 COALESCE(SUM(CASE WHEN answered = 1 THEN 1 ELSE 0 END), 0) AS answered,
-                COALESCE(SUM(CASE WHEN miss_reason IS NOT NULL THEN 1 ELSE 0 END), 0) AS missed,
-                COALESCE(SUM(cost_usd), 0) AS cost_usd
+                COALESCE(SUM(CASE WHEN miss_reason IS NOT NULL THEN 1 ELSE 0 END), 0) AS missed
          FROM questions q WHERE ${questionWhere.sql}
          GROUP BY day ORDER BY day ASC`
       )

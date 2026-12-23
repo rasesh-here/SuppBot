@@ -388,7 +388,6 @@ export function registerAdminRoutes(app, { frontendDist, version }) {
       lines.push(`suppbot_answered_total${label} ${overview.answered}`);
       lines.push(`suppbot_missed_total${label} ${overview.missed}`);
       lines.push(`suppbot_handoffs_total${label} ${overview.handoffs}`);
-      lines.push(`suppbot_cost_usd_total${label} ${overview.costUsd}`);
       lines.push(`suppbot_p95_latency_ms${label} ${overview.p95LatencyMs}`);
     }
     res.setHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8");

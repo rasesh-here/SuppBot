@@ -189,6 +189,7 @@ test("handoff is disabled without webhook and records message-only request when 
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         message: "Please follow up",
+        contact: "user@example.com",
         reason: "visitor_requested",
       }),
     });
@@ -196,6 +197,7 @@ test("handoff is disabled without webhook and records message-only request when 
     const data = await response.json();
     assert.equal(data.ok, true);
     assert.ok(data.handoffId.startsWith("ho_"));
+    assert.match(data.summary, /Contact:\s*user@example\.com/);
 
     const handoffs = await fetch(`${base}/api/admin/handoffs?site=${site.id}`, {
       headers: { Authorization: basic },

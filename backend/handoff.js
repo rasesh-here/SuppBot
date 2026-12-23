@@ -10,7 +10,7 @@ function transcriptUrl(site, conversationId) {
   return `${base}/dashboard?conversation=${encodeURIComponent(conversationId || "")}`;
 }
 
-function buildSummary({ site, question, answer, conversationId, history = [] }) {
+function buildSummary({ site, question, answer, contact = "", conversationId, history = [] }) {
   const lastUser = question || "No question recorded";
   const reply = shortSummary(answer || "No answer recorded", 400);
   const earlier = history
@@ -20,9 +20,10 @@ function buildSummary({ site, question, answer, conversationId, history = [] }) 
 
   const lines = [
     `Site: ${site.name} (${site.id})`,
-    `Question: ${lastUser}`,
-    `Last answer: ${reply}`,
   ];
+  if (contact) lines.push(`Contact: ${contact}`);
+  lines.push(`Question: ${lastUser}`);
+  lines.push(`Last answer: ${reply}`);
   if (earlier.length) lines.push(`Earlier questions: ${earlier.join(" | ")}`);
   const link = transcriptUrl(site, conversationId);
   if (link) lines.push(`Transcript (admin only): ${link}`);
@@ -104,7 +105,7 @@ export async function triggerHandoff({
   channel = "",
   deliverTo = true,
 }) {
-  const summary = buildSummary({ site, question, answer, conversationId, history });
+  const summary = buildSummary({ site, question, answer, contact, conversationId, history });
   const channels = deliverTo ? normalizeChannels(site) : [];
   const id = createHandoff({
     site,
@@ -135,4 +136,43 @@ export async function triggerHandoff({
   });
 
   return { id, summary, deliveries: results, channels: channels.map((entry) => entry.type) };
+}
+
+const ALERT_COOLDOWN_MS = 5 * 60_000;
+const lastAdminAlertAt = new Map();
+
+/**
+ * Notify configured Slack/Discord webhooks when the AI provider is down or
+ * rate-limited. Debounced per site to avoid alert storms.
+ */
+export async function notifyAdminError({ site, errorMessage, conversationId = "" }) {
+  const channels = normalizeChannels(site);
+  if (!channels.length) return;
+
+  const key = site.id || "default";
+  const now = Date.now();
+  if (now - (lastAdminAlertAt.get(key) || 0) < ALERT_COOLDOWN_MS) return;
+  lastAdminAlertAt.set(key, now);
+
+  const link = transcriptUrl(site, conversationId);
+  const text = [
+    `SuppBot AI alert - ${site.name} (${site.id})`,
+    `Model: ${site.model?.provider || "unknown"}/${site.model?.name || "unknown"}`,
+    `Error: ${shortSummary(errorMessage || "unknown error", 300)}`,
+    ...(link ? [`Dashboard: ${link}`] : []),
+  ].join("\n");
+
+  await Promise.allSettled(
+    channels.map(async (entry) => {
+      if (entry.type === "slack") {
+        await postJson(entry.webhookUrl || entry.url || process.env.SLACK_WEBHOOK_URL, {
+          text: `:warning: *SuppBot AI alert* - ${site.name}\n\`\`\`${text}\`\`\``,
+        });
+      } else if (entry.type === "discord") {
+        await postJson(entry.webhookUrl || entry.url || process.env.DISCORD_WEBHOOK_URL, {
+          content: `**SuppBot AI alert** - ${site.name}\n\`\`\`${text}\`\`\``.slice(0, 1900),
+        });
+      }
+    })
+  );
 }

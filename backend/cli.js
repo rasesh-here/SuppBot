@@ -148,7 +148,6 @@ function commandSites() {
       sources: site.sources.length,
       origins: site.origins.length,
       model: `${site.model.provider}/${site.model.name}`,
-      budget: `$${site.limits.dailyBudgetUsd}/day`,
     }))
   );
   console.log(`\nConfig: ${config.configPath || "(none - using .env/defaults)"}`);
@@ -241,7 +240,6 @@ function commandReport(args) {
     { metric: "Likely resolved", value: `${overview.likelyResolved} (${(overview.likelyResolvedRate * 100).toFixed(1)}%)` },
     { metric: "Silent exits", value: overview.silentExits },
     { metric: "p95 latency", value: `${overview.p95LatencyMs} ms` },
-    { metric: "Cost", value: `$${overview.costUsd.toFixed(4)}` },
     { metric: "Open gaps", value: gaps.filter((gap) => gap.status === "open").length },
   ]);
   console.log('\nRun "suppbot report gaps" for the knowledge-gap report.');

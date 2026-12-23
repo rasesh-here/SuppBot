@@ -486,6 +486,7 @@ export default function DashboardModal({
                         <input
                           value={siteForm.modelName}
                           onChange={(e) => setSiteForm({ ...siteForm, modelName: e.target.value })}
+                          placeholder="Enter model ID"
                           className="input input-xs h-8 w-full border-base-300 bg-base-100 font-mono text-xs"
                         />
                       </label>

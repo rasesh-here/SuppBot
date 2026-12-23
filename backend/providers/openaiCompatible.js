@@ -1,6 +1,31 @@
-import { estimateCost } from "../config.js";
-
 const DEFAULT_TIMEOUT_MS = 60_000;
+
+async function fetchCompletion(url, headers, body, signal) {
+  const payload = { ...body };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (res.ok) return res;
+
+    const message = await readError(res);
+    let adjusted = false;
+    if (res.status === 400 && /max_completion_tokens/i.test(message) && "max_tokens" in payload) {
+      payload.max_completion_tokens = payload.max_tokens;
+      delete payload.max_tokens;
+      adjusted = true;
+    }
+    if (res.status === 400 && /temperature/i.test(message) && "temperature" in payload) {
+      delete payload.temperature;
+      adjusted = true;
+    }
+    if (!adjusted) throw new Error(`HTTP ${res.status}: ${message}`);
+  }
+  throw new Error("Provider rejected request parameters after retrying");
+}
 
 function endpoint(baseUrl, suffix) {
   return `${baseUrl.replace(/\/$/, "")}${suffix}`;
@@ -32,23 +57,15 @@ export async function chatCompletion({
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const signal = externalSignal ? AbortSignal.any([externalSignal, timeoutSignal]) : timeoutSignal;
 
-  const res = await fetch(endpoint(baseUrl, "/chat/completions"), {
-    method: "POST",
-    headers: {
+  const res = await fetchCompletion(
+    endpoint(baseUrl, "/chat/completions"),
+    {
       "Content-Type": "application/json",
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: maxTokens,
-      stream: false,
-    }),
-    signal,
-  });
-
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await readError(res)}`);
+    { model, messages, temperature, max_tokens: maxTokens, stream: false },
+    signal
+  );
 
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content;
@@ -85,23 +102,15 @@ export async function* chatCompletionStream({
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const signal = externalSignal ? AbortSignal.any([externalSignal, timeoutSignal]) : timeoutSignal;
 
-  const res = await fetch(endpoint(baseUrl, "/chat/completions"), {
-    method: "POST",
-    headers: {
+  const res = await fetchCompletion(
+    endpoint(baseUrl, "/chat/completions"),
+    {
       "Content-Type": "application/json",
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: maxTokens,
-      stream: true,
-    }),
-    signal,
-  });
-
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await readError(res)}`);
+    { model, messages, temperature, max_tokens: maxTokens, stream: true },
+    signal
+  );
   if (!res.body) throw new Error("Provider returned no stream body");
 
   const decoder = new TextDecoder();
@@ -153,8 +162,4 @@ export function extractUsageFromAnswer(text, promptText, usage) {
     input: usage?.input || estimatedIn,
     output: usage?.output || estimatedOut,
   };
-}
-
-export function usageCost(model, usage) {
-  return estimateCost(model, usage?.input || 0, usage?.output || 0);
 }

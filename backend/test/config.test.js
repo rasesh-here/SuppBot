@@ -22,7 +22,7 @@ test("loadConfig seeds SQLite and resolves sites, keys and default-deny origins"
   assert.ok(site.origins.some((origin) => origin.includes("localhost")));
   assert.ok(site.model.name, "site inherits the top-level model");
   assert.ok(site.model.refusalText, "site inherits the top-level refusal text");
-  assert.ok(site.limits.dailyBudgetUsd >= 0, "site inherits limits");
+  assert.ok(site.limits.perIpPerHour > 0, "site inherits limits");
 });
 
 test("a configured widget token resolves to exactly one site", () => {

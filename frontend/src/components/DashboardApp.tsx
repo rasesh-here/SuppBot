@@ -59,8 +59,7 @@ export default function DashboardApp() {
     docContent: "",
     docFilename: "",
     modelProvider: "groq",
-    modelName: "openai/gpt-oss-20b",
-    dailyBudgetUsd: "5",
+    modelName: "",
     perIpPerHour: "30",
     widgetTitle: "",
     widgetWelcome: "",
@@ -272,7 +271,7 @@ export default function DashboardApp() {
     setSiteForm({
       name: "", origins: "", docsMode: "in-app", repo: "", branch: "main", dir: "docs",
       docTitle: "", docContent: "", docFilename: "",
-      modelProvider: "groq", modelName: "openai/gpt-oss-20b", dailyBudgetUsd: "5", perIpPerHour: "30",
+      modelProvider: "groq", modelName: "", perIpPerHour: "30",
       widgetTitle: "", widgetWelcome: "", primaryColor: "#2563eb", position: "bottom-right",
       handoffEnabled: true, contactConsentRequired: true,
     });
@@ -293,8 +292,7 @@ export default function DashboardApp() {
       docContent: "",
       docFilename: "",
       modelProvider: s.model?.provider || "groq",
-      modelName: s.model?.name || "openai/gpt-oss-20b",
-      dailyBudgetUsd: String(s.limits?.dailyBudgetUsd ?? 5),
+      modelName: s.model?.name || "",
       perIpPerHour: String(s.limits?.perIpPerHour ?? 30),
       widgetTitle: s.branding?.title || `${s.name || ""} Support`,
       widgetWelcome: s.branding?.welcome || "",
@@ -339,7 +337,6 @@ export default function DashboardApp() {
         ? {
             model: { provider: siteForm.modelProvider, name: siteForm.modelName },
             limits: {
-              dailyBudgetUsd: Number(siteForm.dailyBudgetUsd || 0),
               perIpPerHour: Math.max(1, Number(siteForm.perIpPerHour || 30)),
             },
             branding: {

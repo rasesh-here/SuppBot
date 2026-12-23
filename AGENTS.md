@@ -18,7 +18,7 @@ Version: `v2.0.0` (multi-site self-hosted AI support layer with static showcase 
   - `rag.js`: Markdown/text heading-aware chunking and BM25 FTS5 retrieval.
   - `docsStore.js`: In-app `.md`/`.mdx`/`.txt` document management and Git repository sync + webhook signature verification.
   - `aiClient.js`: Provider routing (`openaiCompatible`, `anthropic`, `fake`), primary/fallback chain, startup model check (`CHECK_TIMEOUT_MS = 15_000`).
-  - `privacy.js`: Automatic PII redaction (emails, phones, cards, API keys) and per-site daily salted IP hashing.
+  - `privacy.js`: Automatic PII redaction (emails, phones, cards, API keys) before storage and per-site monthly salted IP hashing.
   - `security.js`: Widget token auth, default-deny origin guard, injection pre-check, signed session cookies, and browser-safe 401 handling (never sends `WWW-Authenticate: Basic` to browser requests).
   - `handoff.js`: Consent-gated Slack and Discord webhook delivery.
   - `public/widget.js` & `public/widget.css`: Zero-dependency Shadow-DOM chat widget (< 1000 lines, CSS custom properties scoped inside `:host`).

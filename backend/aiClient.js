@@ -3,7 +3,6 @@ import {
   chatCompletion as openaiChatCompletion,
   chatCompletionStream as openaiChatCompletionStream,
   extractUsageFromAnswer,
-  usageCost,
 } from "./providers/openaiCompatible.js";
 import * as anthropic from "./providers/anthropic.js";
 import * as fake from "./providers/fake.js";
@@ -12,7 +11,6 @@ const openaiCompatible = {
   chatCompletion: openaiChatCompletion,
   chatCompletionStream: openaiChatCompletionStream,
   extractUsageFromAnswer,
-  usageCost,
 };
 const PROVIDER_MODULES = { anthropic, fake };
 const CHECK_TIMEOUT_MS = 15_000;
@@ -109,7 +107,6 @@ export async function callAI(messages, { site, maxTokens, temperature, signal } 
         provider: entry.provider,
         model: result.model || entry.name,
         usage,
-        costUsd: openaiCompatible.usageCost(entry.name, usage),
         latencyMs: Date.now() - started,
       };
     } catch (error) {
@@ -167,7 +164,6 @@ export async function streamAI(messages, { site, maxTokens, temperature, onToken
         provider: entry.provider,
         model: entry.name,
         usage: finalUsage,
-        costUsd: openaiCompatible.usageCost(entry.name, finalUsage),
         latencyMs: Date.now() - started,
       };
     } catch (error) {
@@ -197,7 +193,7 @@ export async function checkModel(site, { timeoutMs = CHECK_TIMEOUT_MS } = {}) {
       model: entry.name,
       messages: [{ role: "user", content: "Reply with the single word: ok" }],
       temperature: 0,
-      maxTokens: 5,
+      maxTokens: 64,
       timeoutMs,
     });
     return {

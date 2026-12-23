@@ -6,7 +6,7 @@ import { siteConfig } from "../config/site";
 
 <BaseLayout
   title="Privacy Policy - SuppBot"
-  description="How SuppBot handles visitor chats, automatic PII redaction, salted daily IP hashes, local storage, and data retention."
+  description="How SuppBot handles visitor chats, PII redaction before storage, salted monthly IP hashes, local storage, and data retention."
 >
   <div class="min-h-screen bg-base-200 text-base-content">
     <header class="border-b border-base-300 bg-base-100">
@@ -35,17 +35,19 @@ import { siteConfig } from "../config/site";
         <section>
           <h2 class="text-base font-semibold text-base-content">2. PII redaction &amp; IP privacy</h2>
           <p class="mt-1.5">
-            Before questions or answers are stored for analytics, SuppBot automatically masks email addresses, phone numbers,
-            payment card numbers, and API keys. Visitor IP addresses are never stored in raw form; rate limiting and analytics
-            use a salted daily cryptographic hash (`IP_HASH_SALT`).
+            Before questions or answers are stored in SQLite for analytics, SuppBot automatically masks email addresses, phone numbers,
+            payment card numbers, and API keys. Visitor messages are sent to your configured AI provider (such as Groq or OpenAI) to
+            generate answers. Visitor IP addresses are never stored in raw form; rate limiting and analytics use a salted monthly
+            cryptographic hash (`IP_HASH_SALT`).
           </p>
         </section>
 
         <section>
-          <h2 class="text-base font-semibold text-base-content">3. Human handoff consent</h2>
+          <h2 class="text-base font-semibold text-base-content">3. Human handoff</h2>
           <p class="mt-1.5">
-            If a visitor asks to reach a human, SuppBot only collects contact information after explicit consent and delivers
-            the conversation summary only to the configured team channels (Slack or Discord).
+            When Slack or Discord handoff webhooks are configured, visitors can choose to forward a message (and an optional
+            email so your team can reply) along with the recent conversation summary directly to the team channel. When no
+            webhook is configured, the handoff option is hidden.
           </p>
         </section>
 
@@ -61,7 +63,7 @@ import { siteConfig } from "../config/site";
           <h2 class="text-base font-semibold text-base-content">5. Data retention</h2>
           <p class="mt-1.5">
             Administrators can configure automatic retention cleanup (`retentionDays`, default 90 days) or run a manual
-            retention purge from the dashboard Health &amp; cost tab.
+            retention purge from the dashboard Health tab.
           </p>
         </section>
       </div>
