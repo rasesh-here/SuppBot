@@ -10,7 +10,7 @@ A lightweight, open-source AI support chatbot you can embed on any website. Answ
 
 - **Zero-Dependency Widget**: Single Shadow-DOM `<script>` tag (`widget.js`) for HTML, Vite, SvelteKit, Next.js, Nuxt, Astro, and more.
 - **Flexible Docs**: Manage `.md`, `.mdx`, or `.txt` docs in the Dashboard, or sync from a Git repository.
-- **Provider Agnostic**: Groq, OpenAI, Anthropic, OpenRouter, Mistral, and Gemini with automatic fallback.
+- **Provider Agnostic**: Groq, OpenAI, Anthropic, OpenRouter, Mistral, and Gemini with an optional fallback chain. The boot check tests every configured model in the chain.
 - **Dashboard & Analytics**: Multi-site management, knowledge gap tracking, PII redaction, and human handoffs at `/dashboard`.
 
 ---
@@ -21,7 +21,7 @@ A lightweight, open-source AI support chatbot you can embed on any website. Answ
    ```bash
    cp .env.example .env
    ```
-   Add `GROQ_API_KEY` or `OPENAI_API_KEY` (and `DASHBOARD_PASSWORD` for production) to `.env` at the repository root.
+   Add `GROQ_API_KEY` or `OPENAI_API_KEY` (and a `DASHBOARD_PASSWORD` for admin access) to `.env` at the repository root. `.env.example` leaves passwords and salts blank on purpose: set your own, or let SuppBot generate random salts in SQLite.
 
 2. **Install & Start**:
    ```bash
@@ -72,7 +72,7 @@ Paste the `<script>` tag before `</body>` on any site:
 ```html
 <script
   src="http://localhost:3001/widget.js?v=2.0.0"
-  data-widget-token="pub_suppbot_secretkey"
+  data-widget-token="pub_your_site_token"
   data-title="SuppBot Support"
   data-welcome="Hi! Ask me anything about SuppBot."
   data-options="Getting Started,Embed Widget,In-app & Git Docs,Human Handoff"
@@ -89,7 +89,7 @@ Paste the `<script>` tag before `</body>` on any site:
 
 | Attribute | Description | Default |
 |---|---|---|
-| `data-widget-token` | Public site token from Dashboard -> Apps & settings | - |
+| `data-widget-token` | Public site token from Dashboard -> Apps & settings (a random token is generated when the site is created) | - |
 | `data-title` | Header title of the chat window | `Support Chat` |
 | `data-welcome` | Welcome greeting message | `Hi! How can I help you today?` |
 | `data-options` | Comma-separated quick-reply buttons | `Getting Started,Common Issues,Billing,Contact Support` |
@@ -108,10 +108,12 @@ Paste the `<script>` tag before `</body>` on any site:
 
 ## Human Handoff
 
-Visitors can request a human handoff from the chat widget. Configure notifications in root `.env`:
+Visitors can request a human handoff from the chat widget. Configure notifications in root `.env` or per site in the Dashboard:
 
 - **Slack**: set `SLACK_WEBHOOK_URL` or `{ type: slack, webhookUrl: ... }`.
 - **Discord**: set `DISCORD_WEBHOOK_URL` or `{ type: discord, webhookUrl: ... }`.
+
+The widget only shows the handoff button when a channel is configured and handoff is enabled for the site. When "Require contact consent" is on (default), the form asks for a contact detail and a consent checkbox before sending.
 
 ---
 
@@ -130,8 +132,10 @@ Or with Docker Compose (mounts `backend/docs` and persistent `suppbot-data` for 
 docker compose up -d --build
 ```
 
-- Set `NODE_ENV=production`, `PUBLIC_URL`, `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, `IP_HASH_SALT`, and at least one AI provider key in root `.env`.
+- Set `NODE_ENV=production`, `BACKEND_PUBLIC_URL`, `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, and at least one AI provider key in root `.env`. Set `IP_HASH_SALT` and `SESSION_SECRET` to long random values if you want explicit secrets instead of per-database generated ones.
+- Set `TRUST_PROXY=1` only when the server sits behind one reverse proxy you control (or use the proxy hop count). Leave it unset for direct connections.
 - Disable proxy buffering on `/chat/stream` for SSE (Express already sets `X-Accel-Buffering: no`).
+- Widget endpoints reject requests that do not send an `Origin` header matching the site's allowlist (same-origin browser GETs may omit it). Server-to-server widget callers must set an allowed `Origin`. Admin login is separately rate-limited per IP.
 - `GET /health` checks SQLite and startup model status; `GET /metrics` exposes authenticated Prometheus metrics.
 
 ### Landing-only Showcase (Vercel)
@@ -139,6 +143,10 @@ docker compose up -d --build
 Deploy `frontend/` as a static site. Vercel sets `VERCEL=1` automatically (or set `PUBLIC_LANDING_ONLY=1`), which hides `/login` and `/dashboard` and redirects them to `/`. Optionally set `PUBLIC_SITE_URL`, `PUBLIC_SUPPBOT_API_URL`, `PUBLIC_SUPPBOT_WIDGET_TOKEN`, and `PUBLIC_UMAMI_WEBSITE_ID`.
 
 ---
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
 
 ## More Docs
 

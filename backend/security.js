@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { loadConfig, resolveSiteByToken } from "./config.js";
+import { recordLoginFailure, recordLoginSuccess } from "./rateLimiter.js";
 
 const FRONTEND_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "frontend", "dist");
 const SESSION_COOKIE = "suppbot_session";
@@ -58,22 +59,32 @@ export function siteAuth(req, res, next) {
 }
 
 /**
- * Per-site origin allowlist, default deny. Requests without an Origin header
- * (curl, server-to-server) are allowed through but still rate-limited and
- * budget-capped, because Origin is forgeable outside a browser anyway.
+ * Per-site origin allowlist, default deny. Every request must carry an allowed
+ * Origin header, including server-to-server calls. Same-origin browser GETs
+ * may omit Origin, so those are accepted only with Fetch Metadata same-origin.
  */
 export function originGuard(site) {
   return function originCheck(req, res, next) {
     const origin = req.headers.origin;
-    if (!origin) return next();
+    if (origin) {
+      const allowed = site.origins || [];
+      if (allowed.includes(origin)) return next();
+      console.warn(`[warn] Blocked origin "${origin}" for site "${site.id}". Add it under origins in Dashboard -> Apps & settings.`);
+      return res.status(403).json({
+        error: "origin_not_allowed",
+        message: "This origin is not allowed for this site.",
+      });
+    }
 
-    const allowed = site.origins || [];
-    if (allowed.includes(origin)) return next();
+    const method = String(req.method || "GET").toUpperCase();
+    if ((method === "GET" || method === "HEAD") && req.headers["sec-fetch-site"] === "same-origin") {
+      return next();
+    }
 
-    console.warn(`[warn] Blocked origin "${origin}" for site "${site.id}". Add it under origins in Dashboard -> Apps & settings.`);
+    console.warn(`[warn] Blocked request without Origin for site "${site.id}".`);
     return res.status(403).json({
-      error: "origin_not_allowed",
-      message: "This origin is not allowed for this site.",
+      error: "origin_required",
+      message: "An allowed Origin header is required for this site.",
     });
   };
 }
@@ -112,7 +123,7 @@ export function validateChatInput(req, res, next) {
   next();
 }
 
-export function sanitizeHistory(history, { maxMessages = 10, maxChars = 1000 } = {}) {
+export function sanitizeHistory(history, { maxMessages = 20, maxChars = 1000 } = {}) {
   if (!Array.isArray(history)) return [];
   return history
     .filter(
@@ -140,7 +151,8 @@ function parseBasic(header) {
 }
 
 function sessionSecret(admin) {
-  const base = `${admin.username}:${admin.password}:${process.env.IP_HASH_SALT || "suppbot"}`;
+  const serverSecret = loadConfig().server.sessionSecret;
+  const base = `${admin.username}:${admin.password}:${serverSecret}`;
   return crypto.createHash("sha256").update(base).digest();
 }
 
@@ -190,11 +202,15 @@ export function adminLogin(req, res) {
   const ok = safeEqual(username, admin.username) && safeEqual(password, admin.password);
 
   if (!ok) {
+    recordLoginFailure(req);
     return res.status(401).json({ error: "invalid_credentials", message: "Invalid username or password." });
   }
 
+  recordLoginSuccess(req);
   const cookieVal = signSession(username || admin.username, admin);
-  const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+  const isHttps =
+    req.secure ||
+    (config.server.trustProxy !== false && req.headers["x-forwarded-proto"] === "https");
   const secureAttr = isHttps ? "; Secure" : "";
   res.setHeader("Set-Cookie", [
     `${SESSION_COOKIE}=${encodeURIComponent(cookieVal)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}${secureAttr}`,

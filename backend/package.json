@@ -1,6 +1,7 @@
 {
   "name": "suppbot",
   "version": "2.0.0",
+  "license": "MIT",
   "description": "Open-source AI support layer for your docs: multi-site, cited answers, analytics and knowledge gaps.",
   "type": "module",
   "main": "server.js",

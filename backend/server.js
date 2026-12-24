@@ -248,10 +248,11 @@ export async function startServer({ port, host, runChecks = true, ingest = true 
     const server = app.listen(listenPort, listenHost, () => {
       const actualPort = server.address()?.port || listenPort;
       const proxyDev = process.env.SUPPBOT_DEV_PROXY === "1";
+      const configLabel = config.configPath === "sqlite" ? "SQLite (suppbot.db)" : config.configPath;
       console.log(
         proxyDev
-          ? `\nSuppBot API v${VERSION} running on http://localhost:${actualPort}\n  Sites:  ${listSites().map((site) => site.id).join(", ")}\n  Config: ${config.configPath || "(no config file - using .env / defaults)"}\n`
-          : `\nSuppBot v${VERSION} running on http://localhost:${actualPort}\n  Demo:      http://localhost:${actualPort}/test.html\n  Dashboard: http://localhost:${actualPort}/dashboard\n  Sites:     ${listSites().map((site) => site.id).join(", ")}\n  Config:    ${config.configPath || "(no config file - using .env / defaults)"}\n`
+          ? `\nSuppBot API v${VERSION} running on http://localhost:${actualPort}\n  Sites:  ${listSites().map((site) => site.id).join(", ")}\n  Config: ${configLabel}\n`
+          : `\nSuppBot v${VERSION} running on http://localhost:${actualPort}\n  Demo:      http://localhost:${actualPort}/test.html\n  Dashboard: http://localhost:${actualPort}/dashboard\n  Sites:     ${listSites().map((site) => site.id).join(", ")}\n  Config:    ${configLabel}\n`
       );
       if (runChecks && process.env.SUPPBOT_SKIP_STARTUP_CHECK !== "1") {
         runStartupCheck().catch((error) => console.warn("Startup check failed:", error.message));

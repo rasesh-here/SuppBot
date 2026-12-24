@@ -7,6 +7,7 @@ import {
   upsertStoredSite,
   deleteStoredSite,
   readAppSettings,
+  getOrCreateMetaSecret,
 } from "./db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,11 +15,40 @@ loadRootEnv();
 export const BACKEND_DIR = __dirname;
 export const ROOT_DIR = ENV_ROOT_DIR;
 
+const LEGACY_SEED_TOKEN = "pub_suppbot_secretkey";
+const PLACEHOLDER_VALUES = new Set([
+  "change_me_strong_password",
+  "replace_with_a_long_random_secret",
+  "replace_with_a_long_random_password",
+  "use_a_long_random_password",
+  "use_a_long_random_secret",
+  "changeme",
+  "change-me",
+]);
+
+function cleanSecret(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  return PLACEHOLDER_VALUES.has(text.toLowerCase()) ? "" : text;
+}
+
+function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === "") return false;
+  if (typeof value === "boolean") return value;
+  const text = String(value).trim().toLowerCase();
+  if (["true", "yes", "on"].includes(text)) return true;
+  if (["0", "false", "no", "off"].includes(text)) return false;
+  const hops = Number(text);
+  return Number.isInteger(hops) && hops > 0 ? hops : false;
+}
+
 const DEFAULTS = {
   server: {
     port: 3001,
     host: "0.0.0.0",
     publicUrl: "",
+    trustProxy: false,
+    sessionSecret: "",
   },
   model: {
     provider: "groq",
@@ -100,10 +130,11 @@ export function deepMerge(base, override) {
 }
 
 function defaultSeedSite() {
+  const siteId = "suppbot";
   return {
-    id: "suppbot",
+    id: siteId,
     name: "SuppBot",
-    keys: ["pub_suppbot_secretkey"],
+    keys: [generateWidgetToken(siteId)],
     origins: ["http://localhost:3001", "http://localhost:4321"],
     docsMode: "in-app",
     sources: [{ type: "markdown", path: "docs/suppbot.md" }],
@@ -263,21 +294,38 @@ export function loadConfig({ reload = false } = {}) {
   config.server.port = port;
   config.server.nodeEnv = process.env.NODE_ENV || "development";
   config.server.publicUrl = (process.env.BACKEND_PUBLIC_URL || config.server.publicUrl || "").replace(/\/$/, "");
+  config.server.trustProxy = parseTrustProxy(
+    process.env.TRUST_PROXY ?? storedSettings.server?.trustProxy ?? false
+  );
   config.configPath = "sqlite";
 
   config.providers = buildProviderConfig();
 
+  const rawPassword = process.env.DASHBOARD_PASSWORD ?? storedSettings.admin?.password ?? "";
+  const password = cleanSecret(rawPassword);
+  if (String(rawPassword || "").trim() && !password) {
+    console.warn(
+      "[warn] DASHBOARD_PASSWORD is still the example placeholder and is ignored. Set a real password."
+    );
+  }
   config.admin = {
     username: process.env.DASHBOARD_USER || storedSettings.admin?.username || "admin",
-    password: process.env.DASHBOARD_PASSWORD || storedSettings.admin?.password || "",
+    password,
   };
   config.admin.enabled = Boolean(config.admin.password);
 
   const dbPathSetting = process.env.ANALYTICS_DB_PATH || config.analytics.dbPath || "data/suppbot.db";
   config.analytics.dbPath =
     dbPathSetting === ":memory:" ? ":memory:" : path.resolve(BACKEND_DIR, dbPathSetting);
-  config.analytics.ipSalt =
-    process.env.IP_HASH_SALT || config.analytics.ipSalt || hashKey(`${config.server.publicUrl || "suppbot"}`).slice(0, 32);
+
+  const rawSalt = process.env.IP_HASH_SALT ?? storedSettings.analytics?.ipSalt ?? "";
+  const envSalt = cleanSecret(rawSalt);
+  if (String(rawSalt || "").trim() && !envSalt) {
+    console.warn("[warn] IP_HASH_SALT is still the example placeholder and is ignored.");
+  }
+  config.analytics.ipSalt = envSalt || getOrCreateMetaSecret("ip_hash_salt");
+  config.server.sessionSecret =
+    cleanSecret(process.env.SESSION_SECRET) || getOrCreateMetaSecret("session_secret");
 
   if (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.includes("*")) {
     console.warn(
@@ -290,13 +338,20 @@ export function loadConfig({ reload = false } = {}) {
     upsertStoredSite(defaultSeedSite());
     storedSites = readStoredSites();
   } else {
-    // Self-heal any legacy/corrupted site row missing a widget token.
+    // Self-heal legacy default tokens and any site row missing a widget token.
     let repaired = false;
     for (const stored of storedSites) {
-      const hasKeys = Array.isArray(stored.keys) ? stored.keys.length > 0 : Boolean(stored.keys || stored.key);
-      if (!hasKeys) {
+      const keys = Array.isArray(stored.keys) ? stored.keys : stored.keys ? [stored.keys] : stored.key ? [stored.key] : [];
+      if (!keys.length) {
         stored.keys = [generateWidgetToken(slugify(stored.id || stored.name))];
         upsertStoredSite(stored);
+        repaired = true;
+      } else if (keys.includes(LEGACY_SEED_TOKEN)) {
+        stored.keys = [
+          ...new Set(keys.map((key) => (key === LEGACY_SEED_TOKEN ? generateWidgetToken(slugify(stored.id || stored.name)) : key))),
+        ];
+        upsertStoredSite(stored);
+        console.warn(`[warn] Rotated the legacy default widget token for site "${stored.id}". Update your embed snippet.`);
         repaired = true;
       }
     }
@@ -312,8 +367,10 @@ export function loadConfig({ reload = false } = {}) {
     );
   }
 
-  if (config.server.nodeEnv === "production" && !process.env.IP_HASH_SALT) {
-    console.warn("[warn] IP_HASH_SALT is not set. Set a long random value in production.");
+  if (config.server.nodeEnv === "production" && !envSalt) {
+    console.warn(
+      "[warn] IP_HASH_SALT is not set; using a generated per-database salt. Set a long random value in production."
+    );
   }
 
   cached = config;
@@ -498,7 +555,10 @@ export function publicSiteConfig(site) {
       perIpPerHour: site.limits.perIpPerHour,
     },
     analytics: { notice: site.branding?.aiNotice || site.widget.aiNotice, enabled: site.analytics.enabled },
-    handoff: { enabled: site.handoff.enabled !== false && hasHandoffChannel(site) },
+    handoff: {
+      enabled: site.handoff.enabled !== false && hasHandoffChannel(site),
+      contactConsentRequired: site.handoff?.contactConsentRequired !== false,
+    },
     retrieval: { topK: site.retrieval.topK },
     version: 2,
   };

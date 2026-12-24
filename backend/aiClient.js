@@ -178,13 +178,7 @@ export async function streamAI(messages, { site, maxTokens, temperature, onToken
   throw error;
 }
 
-export async function checkModel(site, { timeoutMs = CHECK_TIMEOUT_MS } = {}) {
-  const chain = buildChain(site);
-  if (chain.length === 0) {
-    return { ok: false, error: missingProviderMessage(site), provider: null, model: null };
-  }
-
-  const entry = chain[0];
+async function probeModel(entry, timeoutMs) {
   const started = Date.now();
   try {
     const result = await entry.module.chatCompletion({
@@ -214,9 +208,22 @@ export async function checkModel(site, { timeoutMs = CHECK_TIMEOUT_MS } = {}) {
   }
 }
 
+export async function checkModels(site, { timeoutMs = CHECK_TIMEOUT_MS } = {}) {
+  const chain = buildChain(site);
+  if (chain.length === 0) {
+    return [{ ok: false, error: missingProviderMessage(site), provider: null, model: null }];
+  }
+  const results = [];
+  for (const entry of chain) {
+    results.push(await probeModel(entry, timeoutMs));
+  }
+  return results;
+}
+
 /**
  * Startup check: a hardcoded model name is a time bomb, and a provider that
  * retired a model should fail loudly on boot, not on a visitor's first question.
+ * Every configured model in each site's chain is checked, fallbacks included.
  */
 export async function runStartupCheck({ force = false } = {}) {
   if (startupStatus && !force) return startupStatus;
@@ -224,19 +231,23 @@ export async function runStartupCheck({ force = false } = {}) {
   const checks = [];
 
   for (const site of config.sites) {
-    const result = await checkModel(site);
-    checks.push({ site: site.id, ...result });
-    if (result.ok) {
-      console.log(
-        `OK Model check: ${site.id} -> ${result.provider}/${result.model} responded in ${result.latencyMs}ms`
-      );
-    } else {
-      console.error(`FAIL Model check failed for "${site.id}": ${result.error}`);
-      if (result.provider) {
-        console.error(
-          `   Fix: update the site model in Dashboard -> Apps & settings, or check your provider API key. ` +
-            `Run "node backend/cli.js doctor" for details.`
+    const results = await checkModels(site);
+    for (const result of results) {
+      checks.push({ site: site.id, ...result });
+      if (result.ok) {
+        console.log(
+          `OK Model check: ${site.id} -> ${result.provider}/${result.model} responded in ${result.latencyMs}ms`
         );
+      } else {
+        console.error(
+          `FAIL Model check failed for "${site.id}" (${result.provider || "none"}/${result.model || "none"}): ${result.error}`
+        );
+        if (result.provider) {
+          console.error(
+            `   Fix: update the site model in Dashboard -> Apps & settings, or check your provider API key. ` +
+              `Run "node backend/cli.js doctor" for details.`
+          );
+        }
       }
     }
   }

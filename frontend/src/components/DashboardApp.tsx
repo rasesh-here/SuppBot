@@ -14,6 +14,7 @@ import {
 import BrandLogo from "./BrandLogo";
 import KofiSupport from "./KofiSupport";
 import { siteConfig } from "../config/site";
+import { themeConfig } from "../config/theme";
 import { toggleTheme } from "../lib/theme";
 import { ALL_TABS, NAV_GROUPS, TAB_META, type ModalType, type Tab } from "./dashboard/shared";
 import OverviewTab from "./dashboard/OverviewTab";
@@ -63,7 +64,7 @@ export default function DashboardApp() {
     perIpPerHour: "30",
     widgetTitle: "",
     widgetWelcome: "",
-    primaryColor: "#2563eb",
+    primaryColor: themeConfig.defaultWidgetPrimary,
     position: "bottom-right",
     handoffEnabled: true,
     contactConsentRequired: true,
@@ -272,7 +273,7 @@ export default function DashboardApp() {
       name: "", origins: "", docsMode: "in-app", repo: "", branch: "main", dir: "docs",
       docTitle: "", docContent: "", docFilename: "",
       modelProvider: "groq", modelName: "", perIpPerHour: "30",
-      widgetTitle: "", widgetWelcome: "", primaryColor: "#2563eb", position: "bottom-right",
+      widgetTitle: "", widgetWelcome: "", primaryColor: themeConfig.defaultWidgetPrimary, position: "bottom-right",
       handoffEnabled: true, contactConsentRequired: true,
     });
     setModal({ title: "Add product / site", type: "site", payload: {} });
@@ -296,7 +297,7 @@ export default function DashboardApp() {
       perIpPerHour: String(s.limits?.perIpPerHour ?? 30),
       widgetTitle: s.branding?.title || `${s.name || ""} Support`,
       widgetWelcome: s.branding?.welcome || "",
-      primaryColor: s.branding?.primaryColor || "#2563eb",
+      primaryColor: s.branding?.primaryColor || themeConfig.defaultWidgetPrimary,
       position: s.branding?.position || "bottom-right",
       handoffEnabled: s.handoff?.enabled !== false,
       contactConsentRequired: s.handoff?.contactConsentRequired !== false,

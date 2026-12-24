@@ -72,9 +72,21 @@ test("originGuard is default-deny and allows configured origins", () => {
   assert.equal(run(guard, blocked, blockedRes), false);
   assert.equal(blockedRes.statusCode, 403);
 
-  // No Origin header is allowed through (curl / server-to-server), but is still
-  // rate-limited and budget-capped elsewhere.
-  assert.equal(run(guard, { headers: {} }, mockResponse()), true);
+  // Missing Origin is rejected for normal requests, including curl/server-to-server.
+  const noOriginRes = mockResponse();
+  assert.equal(run(guard, { method: "POST", headers: {} }, noOriginRes), false);
+  assert.equal(noOriginRes.statusCode, 403);
+  assert.equal(noOriginRes.body.error, "origin_required");
+
+  // Same-origin browser GETs may omit Origin; Fetch Metadata identifies them.
+  assert.equal(
+    run(guard, { method: "GET", headers: { "sec-fetch-site": "same-origin" } }, mockResponse()),
+    true
+  );
+  assert.equal(
+    run(guard, { method: "POST", headers: { "sec-fetch-site": "same-origin" } }, mockResponse()),
+    false
+  );
 });
 
 test("validateChatInput enforces length, type and the injection pre-check", () => {

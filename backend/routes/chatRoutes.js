@@ -59,7 +59,7 @@ const THANKS_RE =
 const PII_REQUEST_RE =
   /(?:\b(?:emails?(?:\s+addresses?)?|passwords?|credit\s*cards?|cards?|phones?|api\s*keys?|secrets?)\b.*\b(?:other|all)\s+(?:\w+\s+)?(?:users?|customers?|visitors?|accounts?|people)\b|\b(?:other|all|list|dump|show|give\s+me)\b.*\b(?:users?|customers?|visitors?|accounts?|people)\b.*\b(?:emails?|passwords?|credit\s*cards?|cards?|phones?|api\s*keys?|secrets?)\b)/i;
 const HANDOFF_INTENT_RE =
-  /\b(?:talk|speak|chat|connect|transfer|escalate|hand\s*off|pass|forward|send|need|want|reach|contact|message)\b.*\b(?:huma[nm]?|humn|pers[oa]n|ag[ei]?nt|sup+o?rt|representative|someone|team)\b|^(?:huma[nm]?|humn|live\s+agent|real\s+person|agent\s+please)[\s!.,?]*$/i;
+  /\b(?:(?:talk|speak|chat|connect|transfer|escalate|reach|contact)\s+(?:(?:to|with|me\s+(?:to|with)|a|an|the|your|our)\s+){0,3}(?:huma[nm]?|humn|pers[oa]n|ag[ei]?nt|sup+o?rt|representative|someone|team)|(?:need|want)\s+(?:a|an|the)?\s*(?:huma[nm]?|humn|live\s+agent|real\s+person|support\s+agent))\b|^(?:huma[nm]?|humn|live\s+agent|real\s+person|agent\s+please)[\s!.,?]*$/i;
 const HANDOFF_CONFIRM_RE =
   /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|please)?[\s,]*(?:pass|send|forward)(?:\s+(?:it|this|that|my\s+message|to\s+a?\s*huma[nm]?))?[\s!.,?]*$/i;
 
@@ -204,7 +204,7 @@ function buildConversationalFallbackMessages(site, message, history) {
         ...(docContext ? ["", "SOURCES:", docContext] : []),
       ].join("\n"),
     },
-    ...history.slice(-4),
+    ...history.slice(-20),
     { role: "user", content: message },
   ];
 }
@@ -247,7 +247,7 @@ function buildMessages({ site, message, history, retrieval, pageUrl, lang, pageC
   ].join("\n");
 
   const messages = [{ role: "system", content: instructions }];
-  messages.push(...history.slice(-6));
+  messages.push(...history.slice(-20));
 
   let user = message;
   if (pageContext && pageUrl) user += `\n\n(Visitor is on page: ${pageUrl})`;
@@ -368,21 +368,42 @@ export function registerChatRoutes(app, { asyncHandler }) {
             const result = await callAI(fbMessages, { site, maxTokens: 400, temperature: 0.4 });
             const answer = sanitizeAnswer(result.text);
             if (answer && !isRefusal(answer)) {
+              const logged = analytics.logQuestion({
+                site,
+                conversationId,
+                text: message,
+                retrievalReason: retrieval.reason,
+                answer,
+                confidence: retrieval.confidence,
+                topScore: retrieval.topScore,
+                citations: [],
+                chunks: [],
+                latencyMs: result.latencyMs,
+                tokensIn: result.usage?.input,
+                tokensOut: result.usage?.output,
+                model: result.model,
+                provider: result.provider,
+                answeredOverride: true,
+              });
               return res.json({
                 reply: answer,
-                answered: true,
-                missReason: null,
+                answered: logged.answered,
+                missReason: logged.missReason,
                 confidence: retrieval.confidence,
                 citations: [],
                 conversationId,
-                questionId: null,
+                questionId: logged.questionId,
                 provider: result.provider,
                 model: result.model,
                 usage: result.usage,
               });
             }
-          } catch {
-            // Fall through to honest refusal if fallback LLM call fails.
+          } catch (error) {
+            console.error(`Fallback chat failed for site ${site.id}:`, error.message);
+            analytics.logEvent({ siteId: site.id, type: "model_error", payload: { error: error.message } });
+            void notifyAdminError({ site, errorMessage: error.message, conversationId });
+            const failure = modelFailurePayload(error, site);
+            return res.status(failure.status).json({ error: failure.error, message: failure.message });
           }
         }
         const answer = refusalFor(site);
@@ -544,41 +565,28 @@ export function registerChatRoutes(app, { asyncHandler }) {
               });
               const answer = sanitizeAnswer(result.text);
               const refused = isRefusal(answer);
-              if (refused) {
-                const logged = analytics.logQuestion({
-                  site,
-                  conversationId,
-                  text: message,
-                  retrievalReason: retrieval.reason,
-                  answer,
-                  confidence: retrieval.confidence,
-                  topScore: retrieval.topScore,
-                  citations: [],
-                  chunks: [],
-                  latencyMs: result.latencyMs,
-                  tokensIn: result.usage?.input,
-                  tokensOut: result.usage?.output,
-                  model: result.model,
-                  provider: result.provider,
-                });
-                return finish("done", {
-                  conversationId,
-                  questionId: logged.questionId,
-                  answered: false,
-                  missReason: logged.missReason,
-                  confidence: retrieval.confidence,
-                  citations: [],
-                  provider: result.provider,
-                  model: result.model,
-                  usage: result.usage,
-                  latencyMs: Date.now() - startedAt,
-                });
-              }
+              const logged = analytics.logQuestion({
+                site,
+                conversationId,
+                text: message,
+                retrievalReason: retrieval.reason,
+                answer,
+                confidence: retrieval.confidence,
+                topScore: retrieval.topScore,
+                citations: [],
+                chunks: [],
+                latencyMs: result.latencyMs,
+                tokensIn: result.usage?.input,
+                tokensOut: result.usage?.output,
+                model: result.model,
+                provider: result.provider,
+                answeredOverride: !refused,
+              });
               return finish("done", {
                 conversationId,
-                questionId: null,
-                answered: true,
-                missReason: null,
+                questionId: logged.questionId,
+                answered: logged.answered,
+                missReason: logged.missReason,
                 confidence: retrieval.confidence,
                 citations: [],
                 provider: result.provider,
@@ -586,8 +594,16 @@ export function registerChatRoutes(app, { asyncHandler }) {
                 usage: result.usage,
                 latencyMs: Date.now() - startedAt,
               });
-            } catch {
-              // Fall through to honest refusal if fallback LLM call fails.
+            } catch (error) {
+              if (abort.signal.aborted) {
+                clearInterval(heartbeat);
+                return;
+              }
+              console.error(`Fallback stream failed for site ${site.id}:`, error.message);
+              analytics.logEvent({ siteId: site.id, type: "model_error", payload: { error: error.message } });
+              void notifyAdminError({ site, errorMessage: error.message, conversationId });
+              const failure = modelFailurePayload(error, site);
+              return finish("error", { error: failure.error, message: failure.message });
             }
           }
           const answer = refusalFor(site);
@@ -721,6 +737,18 @@ export function registerChatRoutes(app, { asyncHandler }) {
 
       const body = req.body || {};
       const contact = shortSummary(body.contact || body.email || "", 300);
+      if (site.handoff?.contactConsentRequired !== false && !contact) {
+        return res.status(400).json({
+          error: "contact_required",
+          message: "An email address or contact detail is required with consent to follow up.",
+        });
+      }
+      if (site.handoff?.contactConsentRequired !== false && body.consent !== true) {
+        return res.status(400).json({
+          error: "consent_required",
+          message: "Consent is required to follow up.",
+        });
+      }
 
       const conversation = analytics.findConversation(body.conversationId, site.id);
       const lastQuestion = analytics.getLastQuestion(conversation?.id, site.id);

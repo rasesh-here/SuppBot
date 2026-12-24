@@ -897,6 +897,10 @@
   line-height: 1.4;
 }
 
+.sc-consent[hidden] {
+  display: none;
+}
+
 #sc-h-submit {
   margin-top: 4px;
   border: 0;

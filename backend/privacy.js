@@ -87,7 +87,8 @@ export function jaccard(a, b) {
  */
 export function hashIp(ip, siteId = "") {
   const config = loadConfig();
-  const salt = config.analytics.ipSalt || "suppbot";
+  const salt = config.analytics.ipSalt;
+  if (!salt) throw new Error("IP hash salt is not configured");
   const period = new Date().toISOString().slice(0, 7);
   return crypto
     .createHash("sha256")

@@ -262,7 +262,7 @@ export const siteConfig = {
 
   quickstart: {
     apiOriginExample: "https://your-suppbot-server.com",
-    demoTokenExample: "pub_suppbot_secretkey",
+    demoTokenExample: "pub_your_site_token",
     demoTitleExample: "SuppBot Support",
   },
 

@@ -173,6 +173,7 @@ function main() {
         config.aiNotice = data.analytics && data.analytics.notice ? data.analytics.notice : config.aiNotice;
         config.maxMessageChars = (data.limits && data.limits.maxMessageChars) || config.maxMessageChars;
         config.handoffEnabled = Boolean(data.handoff && data.handoff.enabled === true);
+        config.contactConsentRequired = !data.handoff || data.handoff.contactConsentRequired !== false;
         if (typeof b.pageContext === "boolean") config.pageContext = b.pageContext;
         config.loaded = true;
         applyConfig();
@@ -234,8 +235,9 @@ function main() {
       '<div id="sc-handoff-head"><strong>Talk to a human</strong>' +
       '<button id="sc-handoff-close" type="button" aria-label="Close handoff form">' + svgIcon("close", 16) + '</button></div>' +
       '<p id="sc-handoff-copy">Send your message and this conversation to our team.</p>' +
-      '<label class="sc-label">Email (optional) <input id="sc-h-contact" type="email" autocomplete="email" placeholder="you@example.com" /></label>' +
+      '<label class="sc-label">Email or contact <input id="sc-h-contact" type="email" autocomplete="email" placeholder="you@example.com" /></label>' +
       '<label class="sc-label">Message <textarea id="sc-h-message" rows="3" placeholder="Anything else the team should know?"></textarea></label>' +
+      '<label class="sc-consent" id="sc-h-consent-wrap"><input id="sc-h-consent" type="checkbox" /><span>I agree to be contacted about this request.</span></label>' +
       '<button id="sc-h-submit" type="button">Send to the team</button>' +
       '<div id="sc-h-status" role="status"></div>' +
       '</div>' +
@@ -508,7 +510,7 @@ function main() {
         persistConversation();
       }
       state.history.push({ role: "user", content: text }, { role: "assistant", content: buffer });
-      state.history = state.history.slice(-10);
+      state.history = state.history.slice(-20);
 
       if (data.openHandoff) suggestHandoff("visitor_requested", undefined, "Ready to reach the team?");
       else if (data.answered === false || data.missReason) registerMiss(data.missReason || "unanswered", data.confidence);
@@ -714,6 +716,8 @@ function main() {
     handoffEl.hidden = false;
     handoffOpen = true;
     panel.classList.add("sc-handoff-open");
+    var consentWrap = shadow.getElementById("sc-h-consent-wrap");
+    if (consentWrap) consentWrap.hidden = !config.contactConsentRequired;
     shadow.getElementById("sc-h-message").value = question ? "Question: " + question : "";
     shadow.getElementById("sc-h-message").focus();
   }
@@ -729,11 +733,22 @@ function main() {
   async function submitHandoff() {
     var contact = shadow.getElementById("sc-h-contact").value.trim();
     var message = shadow.getElementById("sc-h-message").value.trim();
+    var consent = shadow.getElementById("sc-h-consent").checked;
     var statusEl = shadow.getElementById("sc-h-status");
     var submit = shadow.getElementById("sc-h-submit");
 
     if (!message) {
       statusEl.textContent = "Please write a message first.";
+      statusEl.className = "sc-status error";
+      return;
+    }
+    if (config.contactConsentRequired && !contact) {
+      statusEl.textContent = "Please add an email or contact detail.";
+      statusEl.className = "sc-status error";
+      return;
+    }
+    if (config.contactConsentRequired && !consent) {
+      statusEl.textContent = "Please tick the consent box.";
       statusEl.className = "sc-status error";
       return;
     }
@@ -751,6 +766,7 @@ function main() {
           questionId: state.lastQuestionId,
           message: message || state.lastQuestion,
           contact: contact,
+          consent: consent,
           reason: "visitor_requested",
         }),
         credentials: "omit",

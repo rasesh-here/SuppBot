@@ -5,7 +5,7 @@
 SuppBot is an open-source, self-hosted AI support chatbot (`v2.0.0`) built for product documentation sites. It answers visitor questions directly from your own documentation, cites the source section, refuses honestly when docs do not cover a question, and tracks missed questions as knowledge gaps.
 
 To run SuppBot locally:
-1. Copy `.env.example` to `.env` at the repository root and add your `GROQ_API_KEY` or `OPENAI_API_KEY` (plus `DASHBOARD_PASSWORD` for admin access).
+1. Copy `.env.example` to `.env` at the repository root and add your `GROQ_API_KEY` or `OPENAI_API_KEY` (plus a real `DASHBOARD_PASSWORD` for admin access; example placeholder values are ignored).
 2. Run `pnpm install` and `pnpm dev`.
 3. Open `http://localhost:4321` for the landing page and live widget demo, or `/dashboard` to manage apps, docs, and analytics.
 
@@ -13,7 +13,7 @@ SuppBot requires no external vector database. Search and retrieval run locally u
 
 ## Pricing & Open Source
 
-SuppBot is completely free and open source to self-host on your own server. There are no per-seat fees, hosted lock-in, or chat volume tiers from SuppBot. You only supply your own AI provider API key (Groq, OpenAI, Anthropic, OpenRouter, Mistral, or Gemini).
+SuppBot is free and open source under the MIT license to self-host on your own server. There are no per-seat fees, hosted lock-in, or chat volume tiers from SuppBot. You only supply your own AI provider API key (Groq, OpenAI, Anthropic, OpenRouter, Mistral, or Gemini).
 
 If SuppBot saves your team time, you can star the repository on GitHub or support development on Ko-fi.
 
@@ -24,10 +24,12 @@ Add one `<script>` tag before `</body>` on any site: plain HTML, Vite (React, Vu
 ```html
 <script
   src="https://your-suppbot-server.com/widget.js?v=2.0.0"
-  data-widget-token="pub_suppbot_secretkey"
+  data-widget-token="pub_your_site_token"
   data-title="SuppBot Support"
 ></script>
 ```
+
+Replace `pub_your_site_token` with the random token generated when the site was created (Dashboard > Apps & settings > Embed).
 
 The widget mounts inside a Shadow DOM container so your site's CSS styles never conflict with the chat window. Deleting the `<script>` tag removes SuppBot cleanly with zero lock-in.
 
@@ -55,9 +57,7 @@ You can customize the embedded widget per page using `data-*` attributes on the 
 
 ## Human Handoff (Slack & Discord)
 
-Human handoff is automatically shown in the widget only when `SLACK_WEBHOOK_URL` or `DISCORD_WEBHOOK_URL` is configured in root `.env` (and enabled for the site). When a visitor clicks "Talk to a human" or asks to speak with support, SuppBot opens a quick form with an optional email field and a message, then forwards it along with the recent chat history straight to your Slack or Discord channel. If the AI provider is rate-limited or down, SuppBot replies politely and notifies your configured admin webhook.
-
-If you customize the refusal text, keep the phrase `"I don't have information"` (with a straight apostrophe) so SuppBot continues to detect unanswered questions accurately.
+Human handoff is automatically shown in the widget only when a Slack or Discord webhook is configured (in root `.env` or per-site channels) and handoff is enabled for the site. When a visitor clicks "Talk to a human" or asks to speak with support, SuppBot opens a quick form with a contact field, a message, and a consent checkbox. With "Require contact consent" on (default), the contact detail and consent checkbox are required and the server rejects requests without them; turn it off to make contact optional. SuppBot forwards the message and recent chat history to your Slack or Discord channel. If the AI provider is rate-limited or down, SuppBot replies politely and sends a debounced alert to the same configured Slack or Discord webhook.
 
 ## Analytics & Knowledge Gaps
 
@@ -67,19 +67,21 @@ Unanswered or low-confidence questions are automatically grouped into Knowledge 
 
 ## Security & Privacy
 
-- **Strict origin allowlist**: Requests are rejected unless the browser `Origin` matches the site's configured allowed origins in Dashboard > Apps & settings (`"*"` is rejected).
+- **Strict origin allowlist**: Widget requests are rejected unless the `Origin` header matches the site's configured allowed origins in Dashboard > Apps & settings (`"*"` is rejected). Requests without an `Origin` header are rejected too, except same-origin browser GETs that carry Fetch Metadata `same-origin`. Server-to-server widget callers must send an allowed `Origin`.
 - **Isolated sites**: Multiple products can run on one SuppBot server; each site has its own `pub_` token, origins, documents, rate limits, and analytics scope stored in SQLite (`suppbot.db`).
 - **PII redaction on storage**: Emails, phone numbers, credit cards, and API keys are automatically masked before questions and answers are written to the SQLite analytics database (configurable per site). Messages are still sent directly to your configured AI provider to generate answers.
 - **Prompt injection guard & honest refusal**: Suspicious prompt-injection inputs are blocked upfront, and out-of-scope questions receive a polite refusal instead of hallucinated answers.
-- **No raw IP storage**: Visitor IPs are hashed with a salted cryptographic hash (`IP_HASH_SALT`) that rotates monthly.
+- **No raw IP storage**: Analytics stores visitor IPs as a salted monthly cryptographic hash, and rate-limit buckets keep only a salted hash in memory. If `IP_HASH_SALT` is not set, SuppBot generates a random salt once and stores it in SQLite.
 
 ## Troubleshooting
 
 ### Widget returns 401 or 403 error
-Verify that `data-widget-token` matches the token shown in Dashboard > Apps & settings > Embed and that your website's exact origin (e.g. `http://localhost:4321` or `https://docs.example.com`) is listed under Allowed origins.
+Verify that `data-widget-token` matches the random token shown in Dashboard > Apps & settings > Embed and that your website's exact origin (e.g. `http://localhost:4321` or `https://docs.example.com`) is listed under Allowed origins. Requests without an allowed `Origin` header are rejected.
 
 ### Bot refuses questions covered in my docs
 Check Dashboard > Manage docs to confirm the document saved and indexed cleanly with `.md`, `.mdx`, or `.txt` format, and ensure sections have descriptive `## Headings`.
+
+If you customize the refusal text, keep the phrase `"I don't have information"` (with a straight apostrophe) so SuppBot continues to detect unanswered questions accurately.
 
 ### Switching AI providers or models
 Edit the site's AI provider and model name in Dashboard > Apps & settings (supports `groq`, `openai`, `anthropic`, `openrouter`, `mistral`, and `gemini`) and verify the matching API key (such as `GROQ_API_KEY` or `OPENAI_API_KEY`) is set in root `.env`.

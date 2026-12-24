@@ -12,6 +12,7 @@ const { resetDbForTests } = await import("../db.js");
 const { createApp } = await import("../server.js");
 
 const site = loadConfig().sites.find((candidate) => candidate.keys.length > 0);
+site.limits.maxHandoffsPerIpPerHour = 20;
 const token = site.keys[0];
 const origin = site.origins.find((entry) => entry.includes("localhost")) || site.origins[0];
 const basic = "Basic " + Buffer.from("admin:testpass").toString("base64");
@@ -162,6 +163,14 @@ test("a bad origin and a bad token are rejected", async () => {
   });
   assert.equal(badOrigin.status, 403);
 
+  const noOrigin = await fetch(`${base}/chat`, {
+    method: "POST",
+    headers: { "x-widget-token": token, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "hello" }),
+  });
+  assert.equal(noOrigin.status, 403);
+  assert.equal((await noOrigin.json()).error, "origin_required");
+
   const badToken = await fetch(`${base}/chat`, {
     method: "POST",
     headers: { "x-widget-token": "wrong", Origin: origin, "Content-Type": "application/json" },
@@ -184,12 +193,29 @@ test("handoff is disabled without webhook and records message-only request when 
 
   process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/T00/B00/TEST";
   try {
+    const noConsent = await fetch(`${base}/handoff`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ message: "Please follow up", contact: "user@example.com" }),
+    });
+    assert.equal(noConsent.status, 400);
+    assert.equal((await noConsent.json()).error, "consent_required");
+
+    const noContact = await fetch(`${base}/handoff`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ message: "Please follow up", consent: true }),
+    });
+    assert.equal(noContact.status, 400);
+    assert.equal((await noContact.json()).error, "contact_required");
+
     const response = await fetch(`${base}/handoff`, {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         message: "Please follow up",
         contact: "user@example.com",
+        consent: true,
         reason: "visitor_requested",
       }),
     });
@@ -267,4 +293,22 @@ test("widget and test page are served with cross-origin headers", async () => {
   const page = await fetch(`${base}/test.html`);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /SuppBot/);
+});
+
+test("admin login throttles repeated failures", async () => {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const res = await fetch(`${base}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "admin", password: "wrong-password" }),
+    });
+    assert.equal(res.status, 401);
+  }
+  const blocked = await fetch(`${base}/api/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "admin", password: "testpass" }),
+  });
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.headers.get("retry-after") || "", /\d+/);
 });

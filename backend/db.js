@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { DatabaseSync } from "node:sqlite";
@@ -302,4 +303,19 @@ export function readAppSettings() {
   } catch {
     return {};
   }
+}
+
+/**
+ * Read a generated server-side secret from SQLite, creating it once if absent.
+ * Used when an environment secret is not provided so defaults are never
+ * predictable values baked into the source.
+ */
+export function getOrCreateMetaSecret(name) {
+  const key = `server_secret:${name}`;
+  const db = getDb();
+  const existing = db.prepare("SELECT value FROM meta WHERE key = ?").get(key);
+  if (existing?.value) return existing.value;
+  const value = crypto.randomBytes(32).toString("hex");
+  db.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)").run(key, value);
+  return db.prepare("SELECT value FROM meta WHERE key = ?").get(key)?.value || value;
 }

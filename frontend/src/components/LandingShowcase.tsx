@@ -183,6 +183,9 @@ export function DashboardBento() {
                 <span className="rounded-field border border-base-300 bg-base-200 px-2 py-0.5 font-mono text-[10.5px] text-base-content/65" translate="no">
                   suppbot
                 </span>
+                <span className="rounded-field border border-base-300 bg-base-200 px-2 py-0.5 text-[10.5px] font-medium text-base-content/65">
+                  Sample data
+                </span>
               </div>
 
               <div
@@ -309,7 +312,7 @@ export function DashboardBento() {
           </div>
 
           <p className="mt-4 border-t border-base-300 pt-3 text-[11px] text-base-content/55">
-            Track answer rate, knowledge gaps, 7-day fix verification, and token cost per site.
+            Sample preview data. Track answer rate, knowledge gaps, 7-day fix verification, and token usage per site.
           </p>
         </article>
 
@@ -412,7 +415,7 @@ export function DashboardBento() {
           </div>
 
           <p className="mt-4 border-t border-base-300 pt-3 text-[11px] text-base-content/55">
-            Run multiple products on one server, each with isolated keys, origins, docs, and budget caps.
+            Run multiple products on one server, each with isolated keys, origins, docs, and rate limits.
           </p>
         </article>
 

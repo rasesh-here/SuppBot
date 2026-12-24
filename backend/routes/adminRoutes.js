@@ -23,6 +23,7 @@ import {
 } from "../docsStore.js";
 import { getStartupStatus } from "../aiClient.js";
 import { adminAuth, adminLogin, adminLogout, adminMutationGuard } from "../security.js";
+import { loginRateLimit } from "../rateLimiter.js";
 import * as analytics from "../analytics.js";
 
 function parseRange(query = {}) {
@@ -53,7 +54,7 @@ function withSite(req, res, next) {
 }
 
 export function registerAdminRoutes(app, { frontendDist, version }) {
-  app.post("/api/admin/login", adminMutationGuard, adminLogin);
+  app.post("/api/admin/login", adminMutationGuard, loginRateLimit, adminLogin);
   app.post("/api/admin/logout", adminMutationGuard, adminLogout);
 
   const admin = express.Router();
@@ -196,13 +197,20 @@ export function registerAdminRoutes(app, { frontendDist, version }) {
   admin.get("/status", withSite, (req, res) => {
     const config = loadConfig();
     const startup = getStartupStatus();
+    const siteChecks = startup
+      ? startup.checks.filter((check) => check.site === req.adminSite.id)
+      : [];
     res.json({
       version,
       configPath: config.configPath,
       nodeEnv: config.server.nodeEnv,
       site: req.adminSite.id,
       model: req.adminSite.model,
-      startupCheck: startup ? startup.checks.find((check) => check.site === req.adminSite.id) || startup : null,
+      startupCheck: startup
+        ? siteChecks.length
+          ? { ...siteChecks[0], ok: siteChecks.every((check) => check.ok), checks: siteChecks }
+          : startup
+        : null,
       providers: Object.fromEntries(
         Object.entries(config.providers).map(([name, provider]) => [
           name,

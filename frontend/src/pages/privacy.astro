@@ -37,17 +37,19 @@ import { siteConfig } from "../config/site";
           <p class="mt-1.5">
             Before questions or answers are stored in SQLite for analytics, SuppBot automatically masks email addresses, phone numbers,
             payment card numbers, and API keys. Visitor messages are sent to your configured AI provider (such as Groq or OpenAI) to
-            generate answers. Visitor IP addresses are never stored in raw form; rate limiting and analytics use a salted monthly
-            cryptographic hash (`IP_HASH_SALT`).
+            generate answers. Visitor IP addresses are never stored in raw form: analytics stores a salted, monthly-rotating
+            cryptographic hash, and rate-limit buckets keep only a salted hash in memory. If `IP_HASH_SALT` is not set, a random
+            salt is generated once and stored in the local SQLite database.
           </p>
         </section>
 
         <section>
           <h2 class="text-base font-semibold text-base-content">3. Human handoff</h2>
           <p class="mt-1.5">
-            When Slack or Discord handoff webhooks are configured, visitors can choose to forward a message (and an optional
-            email so your team can reply) along with the recent conversation summary directly to the team channel. When no
-            webhook is configured, the handoff option is hidden.
+            When Slack or Discord handoff webhooks are configured, visitors can choose to forward a message, a contact detail, and
+            consent to be contacted along with the recent conversation summary directly to the team channel. Sites can make the
+            contact detail optional by turning off "Require contact consent". When no webhook is configured, the handoff option is
+            hidden.
           </p>
         </section>
 

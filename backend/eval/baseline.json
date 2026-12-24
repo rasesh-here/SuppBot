@@ -1,10 +1,10 @@
 {
   "summary": {
-    "date": "2026-12-22T09:14:57.402Z",
+    "date": "2026-12-24T04:07:14.943Z",
     "site": "suppbot",
     "provider": "groq",
     "model": "openai/gpt-oss-20b",
-    "corpusChunks": 12,
+    "corpusChunks": 13,
     "threshold": 0.3,
     "questions": 30,
     "answerQuestions": 20,

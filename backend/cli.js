@@ -6,12 +6,12 @@ import { BACKEND_DIR, ROOT_DIR, loadConfig, listSites, getSite } from "./config.
 import { getDb } from "./db.js";
 import { ingestAll, ingestSite } from "./rag.js";
 import * as analytics from "./analytics.js";
-import { checkModel } from "./aiClient.js";
+import { checkModels } from "./aiClient.js";
 
 const HELP = `SuppBot CLI
 
 Usage:
-  suppbot init [--site <id>]        Scaffold config, .env and a docs folder
+  suppbot init [--site <id>]        Initialize SQLite, .env and a docs folder
   suppbot dev                       Start the server with --watch
   suppbot start                     Start the server (production)
   suppbot ingest [site]             Build or refresh the search index
@@ -23,8 +23,8 @@ Usage:
   suppbot --help
 
 Environment:
-  Config:  backend/suppbot.config.yaml (or SUPPBOT_CONFIG)
-  Secrets: backend/.env
+  Config:  SQLite (suppbot.db; sites and settings managed in the Dashboard)
+  Secrets: root .env
 `;
 
 function parseArgs(argv) {
@@ -150,7 +150,7 @@ function commandSites() {
       model: `${site.model.provider}/${site.model.name}`,
     }))
   );
-  console.log(`\nConfig: ${config.configPath || "(none - using .env/defaults)"}`);
+  console.log(`\nConfig: ${config.configPath === "sqlite" ? "SQLite (suppbot.db)" : config.configPath}`);
 }
 
 function commandReport(args) {
@@ -263,7 +263,7 @@ async function commandDoctor(args) {
   const config = loadConfig();
   console.log(`\nSuppBot v2 doctor\n`);
   console.log(`Node:      ${process.version}`);
-  console.log(`Config:    ${config.configPath || "(none - using .env/defaults)"}`);
+  console.log(`Config:    ${config.configPath === "sqlite" ? "SQLite (suppbot.db)" : config.configPath}`);
   console.log(`Database:  ${config.analytics.dbPath}`);
   console.log(`Env:       ${config.server.nodeEnv}`);
   console.log("");
@@ -290,12 +290,14 @@ async function commandDoctor(args) {
   if (!args.offline && process.env.SUPPBOT_FAKE_AI !== "1") {
     console.log("\nModel check:");
     for (const site of sites) {
-      const result = await checkModel(site);
-      console.log(
-        result.ok
-          ? `  [ok] ${site.id}: ${result.provider}/${result.model} (${result.latencyMs}ms)`
-          : `  [fail] ${site.id}: ${result.error}`
-      );
+      const results = await checkModels(site);
+      for (const result of results) {
+        console.log(
+          result.ok
+            ? `  [ok] ${site.id}: ${result.provider}/${result.model} (${result.latencyMs}ms)`
+            : `  [fail] ${site.id} (${result.provider || "none"}/${result.model || "none"}): ${result.error}`
+        );
+      }
     }
   } else {
     console.log("\nModel check skipped (--offline or SUPPBOT_FAKE_AI=1).");

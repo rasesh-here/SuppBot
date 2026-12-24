@@ -14,4 +14,6 @@ export const themeConfig = {
   storageKey: "color-scheme",
   themeColorLight: "#f5f5f3",
   themeColorDark: "#0f1217",
+  defaultWidgetPrimary: "#2563eb",
+  defaultWidgetSecondary: "#f3f4f6",
 } as const;

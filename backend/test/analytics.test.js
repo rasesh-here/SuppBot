@@ -13,6 +13,7 @@ import {
   getDocPerformance,
   getUsageToday,
   deleteConversation,
+  toCsv,
 } from "../analytics.js";
 
 const site = {
@@ -196,6 +197,53 @@ test("analytics can be switched off without losing daily usage counts", () => {
   const usage = getUsageToday("private-site");
   assert.equal(usage.questions, 1);
   assert.equal(usage.tokensIn, 50);
+});
+
+test("fallback answers are logged with the answered override", () => {
+  resetDbForTests();
+  const conversationId = startConversation({ site, pageUrl: "/", lang: "en", ip: "x" });
+  const logged = logQuestion({
+    site,
+    conversationId,
+    text: "xylophone zebra question",
+    retrievalReason: "no_match",
+    answer: "Here is a helpful answer from the fallback model.",
+    confidence: 0,
+    topScore: 0,
+    citations: [],
+    chunks: [],
+    answeredOverride: true,
+  });
+  assert.equal(logged.answered, true);
+  assert.equal(logged.missReason, null);
+  assert.ok(logged.questionId.startsWith("q_"));
+  assert.equal(getQuestions(site.id, {}).total, 1);
+
+  const refused = logQuestion({
+    site,
+    conversationId,
+    text: "another out of scope question",
+    retrievalReason: "no_match",
+    answer: "I don't have information on that in the documentation I have.",
+    confidence: 0,
+    topScore: 0,
+    citations: [],
+    chunks: [],
+    answeredOverride: true,
+  });
+  assert.equal(refused.answered, false);
+  assert.equal(refused.missReason, "low_retrieval");
+});
+
+test("CSV export neutralizes spreadsheet formula prefixes", () => {
+  const csv = toCsv([
+    { question: "=HYPERLINK(\"https://evil.example\")", value: 1, note: "plain, text" },
+    { question: "+1+1", value: -2, note: "@SUM(A1:A2)" },
+    { question: "-cmd", value: 0, note: "normal" },
+  ]);
+  assert.match(csv, /^"'=HYPERLINK\(""https:\/\/evil\.example""\)",1,"plain, text"$/m);
+  assert.match(csv, /^'\+1\+1,-2,'@SUM\(A1:A2\)$/m);
+  assert.match(csv, /^'-cmd,0,normal$/m);
 });
 
 test("deleteConversation removes its questions, feedback and handoffs", () => {

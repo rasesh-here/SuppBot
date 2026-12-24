@@ -2,6 +2,7 @@
   "name": "suppbot-workspace",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.js",

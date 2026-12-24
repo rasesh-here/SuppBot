@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deepMerge, loadConfig, resolveSiteByToken, addSiteToConfig, updateSiteInConfig, deleteSiteFromConfig } from "../config.js";
-import { resetDbForTests } from "../db.js";
+import {
+  deepMerge,
+  loadConfig,
+  resolveSiteByToken,
+  addSiteToConfig,
+  updateSiteInConfig,
+  deleteSiteFromConfig,
+} from "../config.js";
+import { getDb, resetDbForTests, upsertStoredSite } from "../db.js";
 
 test("deepMerge keeps defaults and replaces arrays", () => {
   const merged = deepMerge({ a: 1, nested: { b: 2 }, list: [1, 2] }, { nested: { c: 3 }, list: [9] });
@@ -23,6 +30,53 @@ test("loadConfig seeds SQLite and resolves sites, keys and default-deny origins"
   assert.ok(site.model.name, "site inherits the top-level model");
   assert.ok(site.model.refusalText, "site inherits the top-level refusal text");
   assert.ok(site.limits.perIpPerHour > 0, "site inherits limits");
+  assert.notEqual(site.keys[0], "pub_suppbot_secretkey", "seed site must not use the legacy default token");
+  assert.ok(site.keys[0].length >= 32, "seed site token should be random and long");
+});
+
+test("legacy default widget tokens are rotated on load", () => {
+  resetDbForTests(":memory:");
+  upsertStoredSite({
+    id: "legacy",
+    name: "Legacy",
+    keys: ["pub_suppbot_secretkey"],
+    origins: ["https://legacy.example"],
+    docsMode: "in-app",
+  });
+  const config = loadConfig({ reload: true });
+  const site = config.siteMap.get("legacy");
+  assert.notEqual(site.keys[0], "pub_suppbot_secretkey");
+  assert.ok(site.keys[0].startsWith("pub_legacy_"));
+  assert.equal(resolveSiteByToken("pub_suppbot_secretkey"), null);
+  assert.equal(resolveSiteByToken(site.keys[0]).id, "legacy");
+});
+
+test("placeholder dashboard passwords are ignored and salts are generated", () => {
+  resetDbForTests(":memory:");
+  const prevPassword = process.env.DASHBOARD_PASSWORD;
+  const prevSalt = process.env.IP_HASH_SALT;
+  const prevSession = process.env.SESSION_SECRET;
+  process.env.DASHBOARD_PASSWORD = "change_me_strong_password";
+  process.env.IP_HASH_SALT = "replace_with_a_long_random_secret";
+  delete process.env.SESSION_SECRET;
+  try {
+    const config = loadConfig({ reload: true });
+    assert.equal(config.admin.enabled, false);
+    assert.equal(config.admin.password, "");
+    assert.ok(config.analytics.ipSalt.length >= 32);
+    assert.ok(config.server.sessionSecret.length >= 32);
+    assert.notEqual(config.analytics.ipSalt, config.server.sessionSecret);
+    const persisted = getDb().prepare("SELECT key FROM meta WHERE key LIKE 'server_secret:%'").all();
+    assert.ok(persisted.length >= 2);
+  } finally {
+    if (prevPassword === undefined) delete process.env.DASHBOARD_PASSWORD;
+    else process.env.DASHBOARD_PASSWORD = prevPassword;
+    if (prevSalt === undefined) delete process.env.IP_HASH_SALT;
+    else process.env.IP_HASH_SALT = prevSalt;
+    if (prevSession === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = prevSession;
+    loadConfig({ reload: true });
+  }
 });
 
 test("a configured widget token resolves to exactly one site", () => {
